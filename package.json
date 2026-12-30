@@ -16,7 +16,11 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "ng test --no-watch",
     "test:unit:watch": "ng test --watch",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "phone:apk": "node tools/phone/build.cjs apk",
+    "phone:install": "node tools/phone/build.cjs install",
+    "phone:live": "node tools/phone/build.cjs live",
+    "phone:live-apk": "node tools/phone/build.cjs live-apk"
   },
   "private": true,
   "dependencies": {
@@ -26,6 +30,7 @@
     "@angular/forms": "22.3.3",
     "@angular/platform-browser": "22.3.3",
     "@angular/router": "22.3.3",
+    "@capacitor-community/sqlite": "^9.0.0",
     "@capacitor/app": "9.0.3",
     "@capacitor/core": "9.2.1",
     "@capacitor/haptics": "9.0.0",

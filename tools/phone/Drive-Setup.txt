@@ -1,0 +1,26 @@
+LIVE GREEN | Automatic Google Drive backup
+
+Before you start
+Keep your current manual backup outside the phone. Install the new Live Green Test APK over the existing app without uninstalling. Use a personal Google account where you have storage and can deploy a public web app.
+
+1. Create the receiver
+On a computer, open https://script.google.com/ and choose New project. Name it Live Green Backups. Replace the contents of Code.gs with all of LiveGreen-Script.txt and save.
+Select setup in the function list and click Run. Review the code and requested permissions. This script runs as you and requests Drive access. Only authorize your own trusted copy. Keep the project and backup folder private.
+Copy the 64-character upload key from the execution log. Running setup again shows the same key. Never send this key to anyone.
+
+2. Deploy
+Click Deploy > New deployment. Choose Web app. Set Execute as to Me and Who has access to Anyone. Click Deploy and copy the web app URL ending in /exec.
+This allows requests without Google sign-in. The script checks the upload key before writing encrypted files. Anyone with the key and URL could fill your storage. The script has no route to download, list or delete files. Public requests may consume script quota. If Anyone is unavailable, your account may restrict public deployment.
+If the key leaks, run rotateKey and reconnect. To stop the endpoint, archive the deployment under Deploy > Manage deployments.
+
+3. Connect
+In Live Green open More > Backup and restore. Expand Automatic Google Drive backup below the manual controls. Paste your own /exec URL and upload key. Choose and repeat a backup password of at least 10 characters. Store the password outside the phone. Your upload key cannot recover a forgotten password.
+Tap Connect and back up. Android schedules the upload. Use Refresh status to check for a confirmed time. Check Drive for the Live Green Backups folder and a new .livegreen file.
+
+4. Test recovery before relying on this
+Download the .livegreen file from Drive. Open Restore, choose the file, enter the backup password and tap Check backup. Check the date and counts, then tap Cancel. Do not replace records for this test.
+On a replacement phone, use Restore with the downloaded file, save the requested safety copy and type restore only when you want to replace all local records. Connect Drive again on the new phone.
+
+5. Daily use
+After edits the app prepares an encrypted copy while running. Android uploads the latest queued copy roughly 24 hours after the previous successful upload. Internet access, battery restrictions and Android scheduling can delay it. No new copy is scheduled on unchanged days. If you force-stop the app, reopen it and use Back up now. Before a reset always confirm a fresh upload and check the downloaded file. If an upload fails, check the deployment, key, network, Drive storage and quotas. Use a manual backup if needed.
+The automatic limit is 24 MiB per encrypted file. Actual Apps Script limits may be lower. Manual backups support 64 MiB. No old files are automatically removed. Review Drive space periodically. Disconnect stops future uploads. An upload already sent may finish.

@@ -1,0 +1,142 @@
+<ion-content
+  ><main>
+    <a routerLink="/more">← More</a>
+    <h1>Backup and restore</h1>
+    <p>
+      Products, photos, categories, sizes and all saved bills are included. Unsaved changes and open carts are excluded.
+    </p>
+    <fieldset [disabled]="busy()">
+      <nav>
+        <button [attr.aria-pressed]="mode()==='export'" (click)="reset('export')">Back up</button
+        ><button [attr.aria-pressed]="mode()==='import'" (click)="reset('import')">Restore</button>
+      </nav>
+      @if(!staged()&&!preview()){
+      <div class="card">
+        @if(mode()==='import'){
+        <h2>Choose a backup</h2>
+        <input
+          #file
+          hidden
+          type="file"
+          accept="application/octet-stream"
+          aria-label="Backup file"
+          (change)="select(file)"
+        />
+        <button class="soft" (click)="file.click()">Choose .livegreen file</button>
+        @if(selected();as selectedFile){<strong>{{selectedFile.name}}</strong>} }@else{
+        <h2>Encrypt your backup</h2>
+        <small>Use at least 10 characters. A lost password cannot be recovered.</small>}
+        <label>Backup password<input type="password" [(ngModel)]="password" autocomplete="off" /></label>
+        @if(mode()==='export'){<label
+          >Repeat password<input type="password" [(ngModel)]="repeat" autocomplete="new-password" /></label
+        >}
+        <button (click)="prepare()">{{mode()==='export'?'Prepare backup':'Check backup'}}</button>
+      </div>
+      } @if(preview();as archive){
+      <div class="card">
+        <h2>Backup preview</h2>
+        <strong>{{archive.created|date:'medium'}}</strong>
+        <section>Products<b>{{archive.data.items.length}}</b></section>
+        <section>Categories<b>{{archive.data.choices.category.length}}</b></section>
+        <section>Sizes and types<b>{{archive.data.choices.variant.length}}</b></section>
+        <section>Bills<b>{{archive.data.sales.length}}</b></section>
+        <small>App {{archive.appVersion}} · Backup format {{archive.version}}</small>
+        @if(!safetyReady()){
+        <p>Your safety copy uses the password of the file you just opened. Keep both files.</p>
+        }
+      </div>
+      }
+      <p role="status">{{status()}}</p>
+      @if(staged()){<button class="wide" (click)="save()">
+        {{preview()?'Save safety copy':'Choose destination and save'}}</button
+      >} @if(safetyReady()){
+      <div class="card warning">
+        <strong>Replace all current records?</strong>
+        <p>
+          This replaces the entire catalog and bill history. Open carts and unsaved edits will be lost. You can recover
+          your current records using the safety copy.
+        </p>
+        <label
+          >Type <b>restore</b> to confirm<input
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            [(ngModel)]="confirm"
+        /></label>
+        <button [disabled]="confirm!=='restore'" (click)="restore()">Replace all records</button>
+      </div>
+      } @if(staged()||preview()){<button class="wide soft" (click)="reset(mode())">Cancel</button>} @if(drive.available
+      && !staged() && !preview()){
+      <details class="card" (toggle)="drive.refresh()">
+        <summary><strong>Automatic Google Drive backup · {{drive.enabled()?'On':'Off'}}</strong></summary>
+        <p>
+          After changes, Android uploads the latest encrypted copy about once a day when online. Each file stays in
+          Drive until you remove it. Maximum 24 MiB.
+        </p>
+        @if(drive.enabled()){
+        <section
+          class="result"
+          aria-live="polite"
+          aria-atomic="true"
+          [class.problem]="drive.phase()==='retry'||drive.phase()==='error'||drive.issue()"
+        >
+          @if(drive.busy()){<strong>Preparing encrypted backup…</strong>} @else if(!drive.issue()){
+          <strong
+            >@switch(drive.phase()){ @case('queued'){Backup queued} @case('scheduled'){Daily backup scheduled}
+            @case('uploading'){Uploading to Google Drive…} @case('retry'){Backup not confirmed} @case('error'){Backup
+            could not start} @case('success'){✓ Backup successful} @default{Drive status} }</strong
+          >
+          @if(drive.phase()!=='uploading'){
+          <p>{{drive.message()}}</p>
+          } }
+          <small>Last confirmed upload<br /><b>{{drive.last()?(drive.last()|date:'medium'):'None yet'}}</b></small>
+        </section>
+        <button [disabled]="drive.pending()" (click)="askDrive('backup')">
+          {{drive.pending()?'Backup pending…':'Back up now'}}
+        </button>
+        <button class="soft" [disabled]="drive.busy()" (click)="askDrive('disconnect')">Disconnect Drive</button>
+        <dialog #driveDialog aria-labelledby="driveTitle" aria-describedby="driveText">
+          <h2 id="driveTitle">{{action()==='backup'?'Back up now?':'Disconnect Google Drive?'}}</h2>
+          <p id="driveText">
+            @if(action()==='backup'){This will save a new encrypted file in Google Drive. Earlier backups will stay in
+            Drive.} @else{Automatic backups will stop and queued backups will be cancelled. An upload already sent may
+            finish. Existing Drive files will stay in your account.}
+          </p>
+          <button class="soft" (click)="driveDialog.close()">Cancel</button>
+          <button [class.danger]="action()==='disconnect'" (click)="confirmDrive()">
+            {{action()==='backup'?'Create backup':'Disconnect'}}
+          </button>
+        </dialog>
+        <small>Disconnecting stops future uploads. Existing files stay in Drive.</small>
+        }@else{ @if(notice()){
+        <section class="result" role="status">{{notice()}}</section>
+        }
+        <p>
+          Deploy your own Live Green Apps Script first. Use only your own URL and key. Connecting queues the first
+          upload.
+        </p>
+        <label
+          >Apps Script URL<input
+            type="url"
+            autocomplete="off"
+            [(ngModel)]="endpoint"
+            placeholder="https://script.google.com/macros/s/…/exec"
+        /></label>
+        <label>Upload key<input type="password" autocomplete="off" [(ngModel)]="token" /></label>
+        <label>Drive backup password<input type="password" autocomplete="new-password" [(ngModel)]="secret" /></label>
+        <label>Repeat backup password<input type="password" autocomplete="new-password" [(ngModel)]="again" /></label>
+        <small
+          >Use at least 10 characters. Keep this password separately for restore. This device saves an encryption key
+          for automatic backups.</small
+        >
+        <button [disabled]="drive.busy()" (click)="connect()">Connect and back up</button>
+        } @if(drive.issue()){<strong role="alert">{{drive.issue()}}</strong>}
+      </details>
+      }
+    </fieldset>
+    <small
+      >Keep a copy on another device or in Google Drive. A phone reset can erase local files. Maximum file size is 64
+      MiB.</small
+    >
+  </main></ion-content
+>

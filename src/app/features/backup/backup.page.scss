@@ -1,0 +1,71 @@
+fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+nav {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0;
+}
+nav button {
+  flex: 1;
+}
+a {
+  color: #15543f;
+}
+button[aria-pressed='false'],
+.soft {
+  background: #deecd8;
+  color: #164932;
+}
+.card {
+  background: white;
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #dee6db;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.card h2,
+.card small,
+.card p {
+  margin: 0;
+}
+input[hidden] {
+  display: none;
+}
+.wide {
+  width: 100%;
+  margin-bottom: 12px;
+}
+p {
+  line-height: 1.5;
+}
+.warning {
+  border-color: #d39982;
+  margin-bottom: 12px;
+}
+.warning button {
+  background: #a93216;
+}
+[role='status'] {
+  font-weight: 600;
+}
+
+details.card { display:block; margin:16px 0; }
+details.card > :not(summary):not(dialog) { display:block; margin-top:14px; width:100%; }
+summary { cursor:pointer; color:#15543f; }
+
+.result { background:#e7f4e9; color:#144d38; padding:16px; border-radius:14px; }
+.result.problem { background:#fff1df; color:#80390b; }
+.result small { display:block; margin-top:10px; }
+dialog { width:min(390px,88vw); border:0; border-radius:20px; color:#173729; padding:22px; }
+dialog::backdrop { background:rgba(8,30,20,.48); }
+.card dialog p { margin:14px 0; }
+dialog button { width:100%; margin-top:8px; }
+dialog .danger { background:#a93216; }
+

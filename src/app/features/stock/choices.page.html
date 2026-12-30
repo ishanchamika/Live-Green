@@ -1,0 +1,53 @@
+<ion-content
+  ><main>
+    <a routerLink="/stock">← Stock</a>
+    <h1>Product options</h1>
+    <nav>
+      <button [disabled]="busy()" [attr.aria-pressed]="field==='category'" (click)="reset('category')">
+        Categories</button
+      ><button [disabled]="busy()" [attr.aria-pressed]="field==='variant'" (click)="reset('variant')">
+        Sizes & types
+      </button>
+    </nav>
+    @if(ready()){ @if(!previous){
+    <form (ngSubmit)="save()">
+      <label
+        >{{field==='category'?'Category name':'Size or type name'}}<input
+          name="option"
+          [(ngModel)]="name"
+          required /></label
+      ><button [disabled]="busy()" type="submit">Add {{field==='category'?'category':'size or type'}}</button>
+    </form>
+    }
+    <small>Renaming updates linked products. Only unused entries can be deleted.</small>
+    <p role="status">{{error()}}</p>
+    @for(value of catalog.choices()[field];track value){ @if(previous===value){
+    <form (ngSubmit)="save()">
+      <label>New name<input name="rename" [(ngModel)]="name" required /></label>
+      @if(error()){<small>{{error()}}</small>}
+      <section>
+        <button type="button" class="minor" [disabled]="busy()" (click)="reset()">Cancel</button
+        ><button type="submit" [disabled]="busy()">Save name</button>
+      </section>
+    </form>
+    }@else{
+    <article>
+      <div><strong>{{value}}</strong><small>Products · {{count(value)}}</small></div>
+      <button class="minor" [disabled]="busy()" (click)="reset(); previous=name=value">Edit</button
+      ><button class="remove" [disabled]="busy() || count(value)>0" (click)="removing=value;confirmation.showModal()">
+        Delete
+      </button>
+    </article>
+    } } }@else{
+    <p>{{error()||'Loading…'}}</p>
+    }
+    <dialog #confirmation aria-labelledby="delete-title" aria-describedby="delete-detail" (cancel)="removing=''">
+      <h2 id="delete-title">Delete {{field==='category'?'category':'size or type'}}?</h2>
+      <p id="delete-detail">This will permanently delete <strong>“{{removing}}”</strong>. This cannot be undone.</p>
+      <section>
+        <button type="button" class="minor" autofocus (click)="confirmation.close();removing=''">Cancel</button>
+        <button type="button" class="confirm" (click)="confirmation.close();save(true)">Delete</button>
+      </section>
+    </dialog>
+  </main></ion-content
+>

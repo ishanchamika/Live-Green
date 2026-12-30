@@ -1,0 +1,180 @@
+nav,
+.step,
+.cart,
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+nav {
+  overflow: auto;
+  padding: 14px 0;
+}
+nav button,
+.soft,
+.step button {
+  background: #e1edde;
+  color: #154732;
+  white-space: nowrap;
+}
+nav .active,
+.cart {
+  background: #104936;
+  color: white;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 45%), 1fr));
+  gap: 10px;
+}
+.tile,
+.panel,
+.bill {
+  background: white;
+  border: 1px solid #dee6db;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  padding: 14px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+}
+.tile small {
+  margin: 0;
+}
+.tile b {
+  margin-top: auto;
+}
+.tile img,
+.initial {
+  width: 100%;
+  height: 108px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.initial {
+  display: grid;
+  place-items: center;
+  background: #e6efdf;
+  color: #387451;
+  font-size: 32px;
+}
+button {
+  padding: 13px 14px;
+  font-size: 14px;
+}
+.cart,
+.wide,
+.bill {
+  width: 100%;
+}
+.cart {
+  position: sticky;
+  bottom: 10px;
+  justify-content: space-between;
+  margin-top: 15px;
+  padding: 18px;
+  box-shadow: 0 4px 16px #17392c33;
+  font-size: 16px;
+}
+fieldset {
+  padding: 0;
+  border: none;
+  min-width: 0;
+  margin: 0;
+}
+.panel,
+.bill {
+  margin-bottom: 12px;
+}
+.bill {
+  text-align: left;
+  color: #164932;
+}
+.controls,
+.saving,
+.receipt section,
+label {
+  margin-top: 14px;
+}
+label {
+  display: block;
+}
+label:first-child {
+  margin: 0;
+}
+.step input {
+  margin: 0;
+  min-width: 0;
+}
+label .step {
+  margin-top: 6px;
+}
+.controls input {
+  width: 64px;
+  padding: 11px 3px;
+  text-align: center;
+}
+.remove {
+  background: transparent;
+  color: #9e331d;
+  padding: 12px 4px;
+}
+.total {
+  padding-top: 14px;
+  border-top: 1px dashed #b6caba;
+  margin-top: 16px;
+  font-size: 18px;
+}
+.saving,
+.total strong {
+  color: #136745;
+}
+.line {
+  padding: 16px 0;
+  border-bottom: 1px dashed #b6caba;
+}
+.line section {
+  font-size: 13px;
+  margin-top: 6px;
+}
+[role='alert'] {
+  color: #9e331d;
+}
+dialog {
+  border: 0;
+  border-radius: 18px;
+  color: #164932;
+  padding: 20px;
+  margin: auto;
+}
+dialog::backdrop {
+  background: #0c291e88;
+}
+@media (max-width: 360px) {
+  main {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .controls {
+    flex-wrap: wrap;
+  }
+}
+.tile,
+.panel strong,
+.total strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.total {
+  flex-wrap: wrap;
+}
+.receipt section {
+  flex-wrap: wrap;
+}
+.step button {
+  flex-shrink: 0;
+}

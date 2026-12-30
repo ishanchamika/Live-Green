@@ -1,0 +1,215 @@
+<ion-content
+  ><main>
+    <header>Live Green Agri Solutions</header>
+    <section>
+      <h1>{{original?'Edit item':'Stock'}}</h1>
+      <button type="button" [disabled]="busy() || failed()" (click)="toggle()">
+        {{editing()?'Cancel':'+ Add item'}}
+      </button>
+    </section>
+    @if(editing()){
+    <form (ngSubmit)="requestSave(priceDialog)">
+      <div class="photo-editor">
+        <span>Product photo <small>(optional)</small></span>
+        @if(draft.photo){<img class="preview" [src]="draft.photo" alt="Product preview" />}
+        <input
+          hidden
+          type="file"
+          #gallery
+          accept="image/*"
+          aria-label="Photo from gallery"
+          (change)="choosePhoto(gallery)"
+        />
+        <input
+          hidden
+          type="file"
+          #camera
+          accept="image/*"
+          capture="environment"
+          aria-label="Photo from camera"
+          (change)="choosePhoto(camera)"
+        />
+        <div class="sources">
+          <button type="button" [disabled]="busy()" (click)="gallery.click()">Gallery</button>
+          <button type="button" [disabled]="busy()" (click)="camera.click()">Camera</button>
+        </div>
+        @if(draft.photo){<button type="button" class="clear-photo" [disabled]="busy()" (click)="draft.photo=null">
+          Remove photo</button
+        >}
+      </div>
+      <label>Product name<input name="name" [(ngModel)]="draft.name" placeholder="Clay pot" required /></label>
+      <label
+        >Category<select aria-label="Category" name="category" [(ngModel)]="draft.category" required>
+          <option value="" disabled>Choose a category</option>
+          @for(value of catalog.choices().category;track value){
+          <option [value]="value">{{value}}</option>
+          }
+        </select></label
+      >
+      <label
+        >Size or type<select name="variant" [(ngModel)]="draft.variant">
+          <option value="">Not applicable</option>
+          @for(value of catalog.choices().variant;track value){
+          <option [value]="value">{{value}}</option>
+          }
+        </select></label
+      >
+      <a routerLink="/more/options">Manage categories, sizes &amp; types</a>
+      <label
+        >Item code<input [readOnly]="!!original" name="code" [(ngModel)]="draft.code" placeholder="PT001" required
+      /></label>
+      <label
+        >Buying price per unit (Rs.)<input
+          name="buyingPrice"
+          inputmode="decimal"
+          [(ngModel)]="draft.buyingPrice"
+          placeholder="Not set"
+      /></label>
+      <label
+        >Selling price (Rs.)<input
+          name="price"
+          [(ngModel)]="draft.price"
+          inputmode="decimal"
+          placeholder="0.00"
+          required
+      /></label>
+      <label
+        >Bought date<input name="boughtDate" type="date" [max]="today()" [(ngModel)]="draft.boughtDate" required
+      /></label>
+      <label
+        >{{original?'Quantity on hand':'Opening quantity'}}<input
+          name="quantity"
+          inputmode="numeric"
+          [(ngModel)]="draft.quantity"
+          required
+          placeholder="Enter quantity"
+      /></label>
+      <small
+        >{{original?'Enter the new total on hand. This replaces the previous count.':'Enter the number of units
+        currently in stock.'}}</small
+      >
+      <button type="submit" [disabled]="busy()">{{original?'Save changes':'Save item'}}</button>
+    </form>
+    }
+    <p role="status">{{message()}}</p>
+    @if(!failed() && !editing()){
+    <input
+      type="search"
+      aria-label="Search catalog"
+      placeholder="Search by name, code or category"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+    />
+    <h2>Catalog · {{results().length}}</h2>
+    @for(item of results();track item.code){
+    <article class="product">
+      <div class="identity">
+        @if(item.photo){<img [src]="item.photo" [alt]="item.name+' '+item.code" loading="lazy" />} @else{<span
+          class="initial"
+          aria-hidden="true"
+          >{{item.name.slice(0,1)}}</span
+        >}
+        <div>
+          <strong>{{item.name}} {{item.variant}}</strong><small>{{item.code}} · {{item.category}}</small
+          ><small>{{item.boughtDate ? 'Bought '+(item.boughtDate | date:'d MMM y') : 'Bought date not set'}}</small>
+        </div>
+      </div>
+      <span class="qty" [class.empty]="item.quantity===0" [class.unknown]="item.quantity===null"
+        >{{item.quantity===null?'Quantity not set':item.quantity===0?'Out of stock · 0':'In stock ·
+        '+item.quantity}}</span
+      >
+      <b>Rs. {{item.priceCents/100 | number:'1.2-2'}}</b>
+      <div class="actions">
+        <button type="button" [disabled]="busy()" [attr.aria-label]="'Edit '+item.code" (click)="edit(item)">
+          Edit
+        </button>
+        <button
+          type="button"
+          class="remove"
+          [disabled]="busy()"
+          [attr.aria-label]="'Delete '+item.code"
+          (click)="askDelete(item,dialog)"
+        >
+          Delete
+        </button>
+      </div>
+    </article>
+    }@empty{
+    <article>{{busy()?'Loading…':search()?'No matching items.':'Add your first item to start the catalog.'}}</article>
+    } }
+    <small
+      >{{browser?'Saved in this browser only. Clearing site data removes the catalog.':'Saved on this device
+      only.'}}</small
+    >
+    <dialog
+      #dialog
+      aria-labelledby="delete-product-title"
+      aria-describedby="delete-description"
+      (close)="pending=null;confirmation='';confirmText.value=''"
+    >
+      <h2 id="delete-product-title">Delete product?</h2>
+      <p id="delete-description">
+        Permanently delete <strong>{{pending?.name}} {{pending?.variant}} ({{pending?.code}})</strong> and its stock
+        count? This cannot be undone.
+      </p>
+      <label
+        >Type <strong>delete</strong> to confirm<input
+          #confirmText
+          autofocus
+          autocomplete="off"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          (input)="confirmation=confirmText.value"
+      /></label>
+      <section>
+        <button class="cancel" type="button" (click)="dialog.close()">Cancel</button>
+        <button
+          type="button"
+          class="confirm"
+          [disabled]="busy() || confirmation!=='delete'"
+          (click)="confirmDelete(dialog)"
+        >
+          Delete product
+        </button>
+      </section>
+    </dialog>
+    <dialog
+      #priceDialog
+      aria-labelledby="price-title"
+      aria-describedby="price-detail"
+      (close)="priceChange=null;updateText='';priceInput.value=''"
+    >
+      <h2 id="price-title">Update buying price?</h2>
+      <p id="price-detail"><strong>{{priceChange?.draft?.name}} ({{priceChange?.original?.code}})</strong></p>
+      @if(priceChange;as change){
+      <p>
+        Current price: {{change.original.buyingPriceCents===null?'Not set':'Rs.
+        '+(change.original.buyingPriceCents/100|number:'1.2-2')}}<br />
+        New price: <strong>{{change.amount===null?'Not set':'Rs. '+(change.amount/100|number:'1.2-2')}}</strong>
+      </p>
+      }
+      <label
+        >Type <strong>update</strong> to confirm<input
+          #priceInput
+          autofocus
+          autocomplete="off"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          (input)="updateText=priceInput.value"
+      /></label>
+      <section>
+        <button class="cancel" type="button" (click)="priceDialog.close()">Cancel</button>
+        <button
+          type="button"
+          class="approve"
+          [disabled]="busy()||updateText!=='update'"
+          (click)="confirmPrice(priceDialog)"
+        >
+          Update price
+        </button>
+      </section>
+    </dialog>
+  </main></ion-content
+>

@@ -1,0 +1,52 @@
+<ion-content
+  ><main>
+    <header><ion-icon [icon]="icons.leaf" aria-hidden="true" /> Live Green Agri Solutions</header>
+    <div class="hero">
+      <p>{{ today() | date:'EEEE, d MMMM y' }}</p>
+      <h1>Shop overview</h1>
+      @if(status()==='ready'){
+      <a routerLink="/stock" class="summary"
+        ><span><strong>{{catalog.items().length}}</strong> Catalog items</span
+        ><span><strong>{{categories().length}}</strong> Categories</span
+        ><ion-icon [icon]="icons.arrowForwardOutline" aria-hidden="true"
+      /></a>
+      } @else if(status()==='error'){<button (click)="refresh()">Catalog unavailable · Retry</button>} @else {
+      <p>Loading catalog…</p>
+      }
+    </div>
+    <h2>Quick actions</h2>
+    <div class="actions">
+      <a routerLink="/stock" [queryParams]="{action:'add'}"
+        ><ion-icon [icon]="icons.addOutline" aria-hidden="true" />Add product</a
+      >
+      <a class="secondary" routerLink="/stock"><ion-icon [icon]="icons.leaf" aria-hidden="true" />View stock</a>
+    </div>
+    <h2>Today at a glance</h2>
+    <div class="metrics">
+      @if(status()==='ready'){
+      <div>Cash sales<strong>Rs. {{revenue()/100|number:'1.2-2'}}</strong></div>
+      <div>Bills<strong>{{todaysSales().length}}</strong></div>
+      <div>Discounts<strong>Rs. {{discounts()/100|number:'1.2-2'}}</strong></div>
+      <div>Units sold<strong>{{units()}}</strong></div>
+      }
+    </div>
+    @if(status()==='ready'){
+    <h2>Catalog by category</h2>
+    <div class="panel">
+      @for(group of categories().slice(0,5);track group.name){
+      <div class="row"><span>{{group.name}}</span><b>{{group.count}}</b></div>
+      <div class="track"><div [style.width.%]="100*group.count/catalog.items().length"></div></div>
+      }@empty{Add your first product to see the category breakdown.}
+    </div>
+    }
+    <h2>Shop activity</h2>
+    <div class="panel">
+      <p><ion-icon [icon]="icons.receiptOutline" aria-hidden="true" />Stock alerts</p>
+      <small>Alerts need purchase quantities and low-stock limits.</small>
+      <p><ion-icon [icon]="icons.timeOutline" aria-hidden="true" />Recent transactions</p>
+      @for(sale of catalog.sales().slice(0,3);track sale.bill){<small
+        >{{sale.bill}} · Rs. {{sale.total/100|number:'1.2-2'}}</small
+      >}@empty{<small>No cash sales recorded.</small>}
+    </div>
+  </main></ion-content
+>

@@ -1,0 +1,198 @@
+<ion-content
+  ><main>
+    <header>Live Green Agri Solutions</header>
+    @if(screen()==='products'){
+    <section>
+      <h1>Sell</h1>
+      <button class="soft" (click)="show('history')">Past bills</button>
+    </section>
+    <input type="search" aria-label="Find product" placeholder="Search product name or code" [(ngModel)]="query" />
+    <nav>
+      <button [class.active]="!category()" (click)="category.set('')">All</button> @for(c of categories();track
+      c){<button [class.active]="category()===c" (click)="category.set(c)">{{c}}</button>}
+    </nav>
+    @if(message()){
+    <p role="alert">{{message()}}</p>
+    }
+    <div class="grid">
+      @for(item of products();track item.code){
+      <div class="tile">
+        @if(item.photo){<img [src]="item.photo" alt="" loading="lazy" />}@else{
+        <div class="initial">{{item.name.slice(0,1)}}</div>
+        }
+        <strong>{{item.name}} {{item.variant}}</strong>
+        <small
+          >{{item.code}} · {{item.quantity===null?'Set stock first':item.quantity===0?'Out of stock':item.quantity+' in
+          stock'}}</small
+        >
+        <b>Rs. {{item.priceCents/100|number:'1.2-2'}}</b>
+        <button
+          [attr.aria-label]="'Add '+item.code"
+          [disabled]="inCart(item)>=(item.quantity??0)"
+          (click)="setUnits(item,inCart(item)+1)"
+        >
+          {{inCart(item)?'+ Add · '+inCart(item)+' in cart':'+ Add'}}
+        </button>
+      </div>
+      }@empty{
+      <p>{{!loaded()?'Loading…':catalog.items().length?'No matching products.':'Add your first product in Stock.'}}</p>
+      }
+    </div>
+    @if(count()){<button class="cart" (click)="show('cart')">
+      <span>View cart · {{count()}}</span><span>Rs. {{subtotal()/100|number:'1.2-2'}}</span></button
+    >} } @if(screen()==='cart'){
+    <section>
+      <h1>Cart</h1>
+      <button [disabled]="saving()" class="soft" (click)="show('products')">Add more</button>
+    </section>
+    <fieldset [disabled]="saving()">
+      @for(line of basket();track line.item.code){
+      <div class="panel">
+        <section>
+          <strong>{{line.item.name}} {{line.item.variant}}</strong
+          ><b>Rs. {{line.item.priceCents*line.units/100|number:'1.2-2'}}</b>
+        </section>
+        <small
+          >{{line.item.code}} · Rs. {{line.item.priceCents/100|number:'1.2-2'}} each · {{line.item.quantity}}
+          available</small
+        >
+        <section class="controls">
+          <div class="step">
+            <button aria-label="Decrease" [disabled]="line.units===1" (click)="setUnits(line.item,line.units-1)">
+              −
+            </button>
+            <input
+              #qty
+              [attr.aria-label]="'Quantity '+line.item.code"
+              inputmode="numeric"
+              [value]="line.units"
+              (change)="enterUnits(line,qty)"
+            />
+            <button
+              aria-label="Increase"
+              [disabled]="line.units===line.item.quantity"
+              (click)="setUnits(line.item,line.units+1)"
+            >
+              +
+            </button>
+          </div>
+          <button class="remove" (click)="setUnits(line.item,0)">Remove</button>
+        </section>
+      </div>
+      } @if(stale()){
+      <p role="alert">Stock changed. Remove changed products and add them again.</p>
+      }
+      <div class="panel">
+        <section>Subtotal <b>Rs. {{subtotal()/100|number:'1.2-2'}}</b></section>
+        <label
+          >Discount (optional)<select [ngModel]="method()" (ngModelChange)="setDiscount($event)">
+            <option value="none">No discount</option>
+            <option value="percent">Percentage (%)</option>
+            <option value="amount">Amount (Rs.)</option>
+          </select></label
+        >
+        @if(method()!=='none'){
+        <label
+          >{{method()==='percent'?'Discount percentage':'Discount amount (Rs.)'}}<input
+            inputmode="decimal"
+            [ngModel]="discount()"
+            (ngModelChange)="discount.set($event);cash.set('')"
+            placeholder="0.00" /></label
+        >} @if(totals().error){
+        <p role="alert">{{totals().error}}</p>
+        }@else{ @if(method()!=='none'){
+        <section class="saving">Discount <b>− Rs. {{totals().discountCents/100|number:'1.2-2'}}</b></section>
+        }
+        <section class="total">Total due <strong>Rs. {{totals().total/100|number:'1.2-2'}}</strong></section>
+        }
+      </div>
+      <div class="panel">
+        <label
+          >Customer details (optional)<input
+            [(ngModel)]="customer"
+            maxlength="250"
+            placeholder="Name, phone or note"
+            autocomplete="off"
+        /></label>
+        <label
+          >Cash received (Rs.)<span class="step"
+            ><input inputmode="decimal" placeholder="0.00" [(ngModel)]="cash" /><button
+              class="soft"
+              [disabled]="!!totals().error"
+              (click)="exact()"
+            >
+              Exact
+            </button></span
+          ></label
+        >
+        @if(!totals().error){ @if(balance()===null && cash()){
+        <p role="alert">Enter a valid cash amount.</p>
+        } @else if(balance()!==null){
+        <section class="total">
+          {{balance()!<0?'Still due':'Change'}}
+          <strong>Rs. {{(balance()!<0?-balance()!:balance()!)/100|number:'1.2-2'}}</strong>
+        </section>
+        }}
+      </div>
+      @if(message()){
+      <p role="alert">{{message()}}</p>
+      }
+      <button
+        class="wide"
+        [disabled]="saving()||stale()||!!totals().error||balance()===null||balance()!<0"
+        (click)="complete()"
+      >
+        {{saving()?'Saving…':'Complete sale'}}
+      </button>
+      <button class="wide remove" (click)="clearDialog.showModal()">Clear cart</button>
+    </fieldset>
+    <dialog #clearDialog>
+      <h3>Clear this cart?</h3>
+      <section>
+        <button class="soft" (click)="clearDialog.close()">Cancel</button
+        ><button (click)="clearDialog.close();clear()">Clear cart</button>
+      </section>
+    </dialog>
+    } @if(screen()==='history'){
+    <section>
+      <h1>Past bills</h1>
+      <button class="soft" (click)="show('products')">Back to Sell</button>
+    </section>
+    @for(s of catalog.sales();track s.bill){
+    <button class="bill" (click)="openBill(s)">
+      {{s.bill}}<small>{{s.created|date:'medium'}} · Rs. {{s.total/100|number:'1.2-2'}}</small>
+    </button>
+    }@empty{
+    <p>No sales recorded yet.</p>
+    }} @if(screen()==='receipt'){ @if(receipt();as s){
+    <h1>Cash receipt</h1>
+    <div class="panel receipt">
+      <strong>{{s.bill}}</strong><small>{{s.created|date:'medium'}}</small> @if(s.customer){
+      <p>{{s.customer}}</p>
+      } @for(line of s.lines;track line.code){
+      <div class="line">
+        <strong>{{line.name}} {{line.variant}}</strong>
+        <section>
+          <span>{{line.code}} · {{line.units}} × {{line.priceCents/100|number:'1.2-2'}}</span
+          ><b>Rs. {{line.lineTotal/100|number:'1.2-2'}}</b>
+        </section>
+      </div>
+      }
+      <section>Subtotal <b>Rs. {{s.subtotal/100|number:'1.2-2'}}</b></section>
+      <section>
+        Discount {{s.discountMethod==='percent'?'('+s.discountInput+'%)':''}}<b
+          >− Rs. {{s.discountCents/100|number:'1.2-2'}}</b
+        >
+      </section>
+      <section class="total">Total paid <strong>Rs. {{s.total/100|number:'1.2-2'}}</strong></section>
+      <section>Cash received <b>Rs. {{s.received/100|number:'1.2-2'}}</b></section>
+      <section>Change <b>Rs. {{s.change/100|number:'1.2-2'}}</b></section>
+      <small>Thank you for shopping with us!</small>
+    </div>
+    <section>
+      <button class="soft" (click)="show('history')">Past bills</button
+      ><button (click)="show('products')">{{count()?'Back to Sell':'New sale'}}</button>
+    </section>
+    }}
+  </main></ion-content
+>

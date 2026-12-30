@@ -3,15 +3,17 @@ const path = require('node:path');
 const { spawnSync, spawn } = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const out = path.join(root, 'mobile-build');
-const sdk = process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA, 'Android/Sdk');
+const home = require('node:os').homedir();
+const exe = process.platform === 'win32' ? '.exe' : '';
+const sdk = process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA || home, 'Android/Sdk');
 const tools = path.join(sdk, 'build-tools/35.0.0');
 const platform = path.join(sdk, 'platforms/android-35/android.jar');
 const javaHome = [
   process.env.LIVE_GREEN_JDK,
-  path.join(process.env.USERPROFILE, '.jdks/corretto-17.0.12'),
+  path.join(home, '.jdks/corretto-17.0.12'),
   process.env.JAVA_HOME,
-].find((dir) => dir && fs.existsSync(path.join(dir, 'bin/javac.exe')));
-const key = path.join(process.env.USERPROFILE, '.android/live-green-preview.jks');
+].find((dir) => dir && fs.existsSync(path.join(dir, 'bin/javac' + exe)));
+const key = path.join(home, '.android/live-green-preview.jks');
 const mode = process.argv[2];
 const live = mode === 'live' || mode === 'live-apk';
 const id = live ? 'com.livegreen.live' : 'com.livegreen.preview';
@@ -29,13 +31,13 @@ function run(exe, args, cwd = root, capture = false) {
 
 function build() {
   if (!javaHome || !fs.existsSync(platform)) throw Error('Install SDK 35 and set LIVE_GREEN_JDK to a JDK 17 folder.');
-  if (!fs.existsSync(key)) throw Error('Restore your original test signing key at ' + key);
+  if (mode !== 'unsigned' && !fs.existsSync(key)) throw Error('Restore your original test signing key at ' + key);
   if (!live) run(process.execPath, [cli, 'build']);
   fs.mkdirSync(out, { recursive: true });
   const temp = fs.mkdtempSync(path.join(out, 'stage-'));
   try {
-    const tool = (name, ...args) => run(path.join(tools, name + '.exe'), args, temp);
-    const jdk = (name, ...args) => run(path.join(javaHome, 'bin', name + '.exe'), args, temp);
+    const tool = (name, ...args) => run(path.join(tools, name + exe), args, temp);
+    const jdk = (name, ...args) => run(path.join(javaHome, 'bin', name + exe), args, temp);
     const sign = (...args) => jdk('java', '-jar', path.join(tools, 'lib/apksigner.jar'), ...args);
     const version = Math.floor(Date.now() / 1000) - 1700000000;
     let manifest = fs
@@ -94,6 +96,10 @@ function build() {
     }
     jdk('jar', 'uf', 'test.apk', ...extra, '-C', 'dex', 'classes.dex');
     tool('zipalign', '-f', '4', 'test.apk', 'aligned.apk');
+    if (mode === 'unsigned') {
+      fs.copyFileSync(path.join(temp, 'aligned.apk'), path.join(out, 'unsigned.apk'));
+      return;
+    }
     sign('sign', '--ks', key, '--ks-pass', 'pass:android', '--out', 'signed.apk', 'aligned.apk');
     sign('verify', '--verbose', 'signed.apk');
     fs.copyFileSync(path.join(temp, 'signed.apk'), apk);
@@ -104,11 +110,11 @@ function build() {
 }
 
 async function main() {
-  if (!['apk', 'install', 'live', 'live-apk'].includes(mode)) throw Error('Choose apk, install, live or live-apk.');
+  if (!['unsigned', 'apk', 'install', 'live', 'live-apk'].includes(mode)) throw Error('Choose unsigned, apk, install, live or live-apk.');
   const usb = (...args) => run(adb, ['-d', ...args]);
   if (mode === 'install' || mode === 'live') usb('get-state');
   build();
-  if (mode === 'apk' || mode === 'live-apk') return;
+  if (mode === 'unsigned' || mode === 'apk' || mode === 'live-apk') return;
   usb('install', '-r', apk);
   const launch = () => usb('shell', 'am', 'start', '-S', '-n', id + '/.MainActivity');
   if (!live) return launch();

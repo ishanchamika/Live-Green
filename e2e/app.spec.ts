@@ -278,6 +278,17 @@ test('cash checkout with discounts, history and stock', async ({ page }) => {
   await expect(button('Complete sale')).toBeDisabled();
   await page.getByLabel('Cash received').fill('200');
   await button('Complete sale').click();
+  const review = page.getByRole('dialog', { name: 'Complete this sale?' });
+  await expect(review).toBeVisible();
+  await expect(review).toContainText('Test buyer');
+  await expect(review.locator('.total')).toContainText('180.00');
+  await expect(review.locator('section').filter({ hasText: 'Change' })).toContainText('20.00');
+  await button('Back to cart').click();
+  await expect(review).toBeHidden();
+  await expect(page.getByLabel('Cash received')).toHaveValue('200');
+  await expect(page.getByLabel('Quantity M01')).toHaveValue('2');
+  await button('Complete sale').click();
+  await button('Confirm sale').click();
   await expect(page.getByRole('heading', { name: 'Cash receipt' })).toBeVisible();
   await expect(page.getByText('Test buyer')).toBeVisible();
   await expect(page.locator('.receipt section').filter({ hasText: 'Change' })).toContainText('20.00');
@@ -294,6 +305,7 @@ test('cash checkout with discounts, history and stock', async ({ page }) => {
   await page.getByLabel('Discount amount').fill('15');
   await button('Exact').click();
   await button('Complete sale').click();
+  await button('Confirm sale').click();
   await expect(page.locator('.receipt section').filter({ hasText: 'Total paid' })).toContainText('85.00');
   await page.goto('/home');
   await expect(page.locator('.metrics').getByText('Rs. 265.00', { exact: true })).toBeVisible();
@@ -321,8 +333,10 @@ test('cash sale without a discount blocks stale stock across tabs', async ({ pag
     await tab.getByRole('button', { name: 'Exact' }).click();
   }
   await page.getByText('Complete sale').click();
+  await page.getByText('Confirm sale').click();
   await expect(page.getByRole('heading', { name: 'Cash receipt' })).toBeVisible();
   await second.getByText('Complete sale').click();
+  await second.getByText('Confirm sale').click();
   await expect(second.getByRole('alert')).toContainText('changed');
   await second.reload();
   await second.getByText('Past bills').click();

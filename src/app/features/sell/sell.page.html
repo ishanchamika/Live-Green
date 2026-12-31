@@ -140,12 +140,35 @@
       <button
         class="wide"
         [disabled]="saving()||stale()||!!totals().error||balance()===null||balance()!<0"
-        (click)="complete()"
+        (click)="saleDialog.showModal()"
       >
         {{saving()?'Saving…':'Complete sale'}}
       </button>
       <button class="wide remove" (click)="clearDialog.showModal()">Clear cart</button>
     </fieldset>
+    <dialog #saleDialog class="breakdown" aria-labelledby="sale-title">
+      <h3 id="sale-title">Complete this sale?</h3>
+      <small>Confirming saves the bill and deducts stock.</small>
+      @if(customer().trim()){
+      <p>{{customer().trim()}}</p>
+      } @for(line of basket();track line.item.code){
+      <section>
+        <span>{{line.units}} × {{line.item.name}} {{line.item.variant}}</span
+        ><b>Rs. {{line.units*line.item.priceCents/100|number:'1.2-2'}}</b>
+      </section>
+      } @if(totals().discountCents){
+      <section>Discount <b>− Rs. {{totals().discountCents/100|number:'1.2-2'}}</b></section>
+      }
+      <section class="total">Total due <strong>Rs. {{totals().total/100|number:'1.2-2'}}</strong></section>
+      @if(balance()!==null){
+      <section>Cash received <b>Rs. {{(totals().total+balance()!)/100|number:'1.2-2'}}</b></section>
+      <section>Change <b>Rs. {{balance()!/100|number:'1.2-2'}}</b></section>
+      }
+      <section class="controls">
+        <button class="soft" (click)="saleDialog.close()">Back to cart</button>
+        <button [disabled]="saving()||stale()" (click)="saleDialog.close();complete()">Confirm sale</button>
+      </section>
+    </dialog>
     <dialog #clearDialog>
       <h3>Clear this cart?</h3>
       <section>
@@ -166,7 +189,7 @@
     <p>No sales recorded yet.</p>
     }} @if(screen()==='receipt'){ @if(receipt();as s){
     <h1>Cash receipt</h1>
-    <div class="panel receipt">
+    <div class="panel receipt breakdown">
       <strong>{{s.bill}}</strong><small>{{s.created|date:'medium'}}</small> @if(s.customer){
       <p>{{s.customer}}</p>
       } @for(line of s.lines;track line.code){

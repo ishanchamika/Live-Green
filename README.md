@@ -69,7 +69,7 @@ The build script uses Android SDK 35, Build Tools 35.0.0, platform-tools and JDK
 
 ## Cash sales
 
-Sell → add one or more products → View cart → enter cash or choose Exact → Complete sale.
+Sell → add one or more products → View cart → enter cash or choose Exact → Complete sale → review the bill → Confirm sale. Back to cart keeps your entries without recording payment or changing stock.
 A bill can have no discount, a fixed rupee discount or a percentage with two decimal places. Percentage discounts round to the nearest cent once on the subtotal. Customer details are optional, kept locally on that bill and visible on its receipt. Past bills reopens completed sales.
 
 features/sell/domain/sale.ts calculates money in integer cents and validates stock. The shared catalog repository commits stock and sales together. IndexedDB stores bills in sales and SQLite stores sales with a JSON lines column. Each line records the item code, name, variant, category, quantity, selling price, buying price when known and stock before and after. Receipts omit cost prices. The bill stores the discount method, entered value, amount deducted in cents, totals, cash received, change, local business date and UTC timestamp.

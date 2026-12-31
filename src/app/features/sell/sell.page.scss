@@ -96,7 +96,7 @@ fieldset {
 }
 .controls,
 .saving,
-.receipt section,
+.breakdown section,
 label {
   margin-top: 14px;
 }
@@ -145,6 +145,8 @@ label .step {
   color: #9e331d;
 }
 dialog {
+  width: min(400px, 94vw);
+  overflow-wrap: anywhere;
   border: 0;
   border-radius: 18px;
   color: #164932;
@@ -172,7 +174,7 @@ dialog::backdrop {
 .total {
   flex-wrap: wrap;
 }
-.receipt section {
+.breakdown section {
   flex-wrap: wrap;
 }
 .step button {

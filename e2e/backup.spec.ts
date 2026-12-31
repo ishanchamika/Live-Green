@@ -53,6 +53,7 @@ test('encrypted backup, failed safety save, replacement and recovery', async ({ 
   await page.getByLabel('Customer details').fill('Private customer');
   await button('Exact').click();
   await button('Complete sale').click();
+  await button('Confirm sale').click();
   await expect(page.getByText('Cash receipt')).toBeVisible();
   await page.goto('/more/expenses');
   await page.getByText('+ Add expense').click();

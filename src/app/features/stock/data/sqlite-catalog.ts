@@ -1,5 +1,6 @@
 import { openDatabase } from '../../../core/database/open-database';
 import { normalize, type Snapshot, unchanged } from '../../backup/domain/archive';
+import { emptyLedger, type Ledger } from '../../expenses/ledger';
 import { deductStock, type Sale } from '../../sell/domain/sale';
 import { type CatalogRepository, DuplicateCode, StaleItem } from '../application/catalog.repository';
 import { type Catalog, type Change, initialChoices, changeChoice, checkItem } from '../domain/choices';
@@ -7,11 +8,29 @@ import type { Item } from '../domain/item';
 
 export class SqliteCatalog implements CatalogRepository {
   private readonly database = openDatabase();
+  async ledger(): Promise<Ledger> {
+    const db = await this.database;
+    const body = (await db.query('SELECT body FROM expense_ledger WHERE id=1')).values?.[0]?.body;
+    return body ? JSON.parse(body) : emptyLedger();
+  }
+  async saveLedger(next: Ledger, previous: Ledger): Promise<void> {
+    const db = await this.database;
+    await db.beginTransaction();
+    try {
+      if (JSON.stringify(await this.ledger()) !== JSON.stringify(previous)) throw new Error('Stale ledger');
+      await db.run('INSERT OR REPLACE INTO expense_ledger(id,body) VALUES(1,?)', [JSON.stringify(next)], false);
+      await db.commitTransaction();
+    } catch (error) {
+      await db.rollbackTransaction();
+      throw error;
+    }
+  }
   async snapshot(): Promise<Snapshot> {
     const state = await this.list();
     return {
       items: state.items.map(normalize).sort((a, b) => a.code.localeCompare(b.code)),
       choices: state.choices,
+      ledger: await this.ledger(),
       sales: (await this.sales()).sort((a, b) => a.bill.localeCompare(b.bill)),
     };
   }
@@ -20,6 +39,11 @@ export class SqliteCatalog implements CatalogRepository {
     await db.beginTransaction();
     try {
       unchanged(await this.snapshot(), expected);
+      await db.run(
+        'INSERT OR REPLACE INTO expense_ledger(id,body) VALUES(1,?)',
+        [JSON.stringify(data.ledger ?? emptyLedger())],
+        false,
+      );
       for (const table of ['items', 'sales', 'catalog_options']) await db.run('DELETE FROM ' + table, [], false);
       await db.run('INSERT INTO catalog_options(id,lists) VALUES(1,?)', [JSON.stringify(data.choices)], false);
       for (const i of data.items)

@@ -31,6 +31,11 @@
       }
     </div>
     @if(status()==='ready'){
+    <section>
+      <h2>Today’s cash</h2>
+      <a routerLink="/more/expenses">Expenses →</a>
+    </section>
+    <app-cash [value]="cash()" />
     <h2>Catalog by category</h2>
     <div class="panel">
       @for(group of categories().slice(0,5);track group.name){

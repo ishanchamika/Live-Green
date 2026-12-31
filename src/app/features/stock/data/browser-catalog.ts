@@ -1,4 +1,5 @@
 import { normalize, type Snapshot, unchanged } from '../../backup/domain/archive';
+import { emptyLedger, type Ledger } from '../../expenses/ledger';
 import { deductStock, type Sale } from '../../sell/domain/sale';
 import { type CatalogRepository, DuplicateCode, StaleItem } from '../application/catalog.repository';
 import { type Catalog, type Change, initialChoices, changeChoice, checkItem } from '../domain/choices';
@@ -22,6 +23,28 @@ export class BrowserCatalog implements CatalogRepository {
       request.onerror = () => reject(request.error);
     }));
   }
+  async ledger(): Promise<Ledger> {
+    const db = await this.open();
+    return new Promise((resolve, reject) => {
+      const request = db.transaction('choices').objectStore('choices').get('ledger');
+      request.onsuccess = () => resolve(request.result ?? emptyLedger());
+      request.onerror = () => reject(request.error);
+    });
+  }
+  async saveLedger(next: Ledger, previous: Ledger): Promise<void> {
+    const db = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('choices', 'readwrite');
+      const store = tx.objectStore('choices');
+      const read = store.get('ledger');
+      read.onsuccess = () => {
+        if (JSON.stringify(read.result ?? emptyLedger()) !== JSON.stringify(previous)) tx.abort();
+        else store.put(next, 'ledger');
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+  }
   async snapshot(): Promise<Snapshot> {
     return this.archive();
   }
@@ -38,6 +61,7 @@ export class BrowserCatalog implements CatalogRepository {
         sales = tx.objectStore('sales');
       const rows = items.getAll(),
         choices = options.get('lists'),
+        ledger = options.get('ledger'),
         bills = sales.getAll();
       let current: Snapshot;
       tx.oncomplete = () => resolve(current);
@@ -48,11 +72,13 @@ export class BrowserCatalog implements CatalogRepository {
             items: rows.result.map(normalize),
             choices: choices.result ?? initialChoices(rows.result),
             sales: bills.result,
+            ledger: ledger.result ?? emptyLedger(),
           };
           if (!replace) return;
           unchanged(current, replace.expected);
           items.clear();
           options.clear();
+          options.put(replace.data.ledger ?? emptyLedger(), 'ledger');
           sales.clear();
           for (const row of replace.data.items) items.add(row);
           options.add(replace.data.choices, 'lists');

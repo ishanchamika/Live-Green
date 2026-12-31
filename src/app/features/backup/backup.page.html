@@ -3,7 +3,8 @@
     <a routerLink="/more">← More</a>
     <h1>Backup and restore</h1>
     <p>
-      Products, photos, categories, sizes and all saved bills are included. Unsaved changes and open carts are excluded.
+      Products, photos, categories, sizes, expenses, opening cash and all saved bills are included. Unsaved changes and
+      open carts are excluded.
     </p>
     <fieldset [disabled]="busy()">
       <nav>
@@ -39,6 +40,10 @@
         <section>Products<b>{{archive.data.items.length}}</b></section>
         <section>Categories<b>{{archive.data.choices.category.length}}</b></section>
         <section>Sizes and types<b>{{archive.data.choices.variant.length}}</b></section>
+        @if(!archive.data.ledger){
+        <p>This older backup will clear current expenses and opening cash when restored.</p>
+        }
+        <section>Expenses<b>{{archive.data.ledger?.expenses?.length ?? 0}}</b></section>
         <section>Bills<b>{{archive.data.sales.length}}</b></section>
         <small>App {{archive.appVersion}} · Backup format {{archive.version}}</small>
         @if(!safetyReady()){
@@ -53,8 +58,8 @@
       <div class="card warning">
         <strong>Replace all current records?</strong>
         <p>
-          This replaces the entire catalog and bill history. Open carts and unsaved edits will be lost. You can recover
-          your current records using the safety copy.
+          This replaces the entire catalog, expenses, opening balances and bill history. Open carts and unsaved edits
+          will be lost. You can recover your current records using the safety copy.
         </p>
         <label
           >Type <b>restore</b> to confirm<input

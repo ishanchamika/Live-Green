@@ -54,6 +54,11 @@ test('encrypted backup, failed safety save, replacement and recovery', async ({ 
   await button('Exact').click();
   await button('Complete sale').click();
   await expect(page.getByText('Cash receipt')).toBeVisible();
+  await page.goto('/more/expenses');
+  await page.getByText('+ Add expense').click();
+  await page.getByLabel('Amount (Rs.)').fill('10');
+  await button('Save expense').click();
+  await expect(page.locator('.entry')).toContainText('10.00');
   await page.goto('/more');
   await page.getByText('Backup and restore').click();
   const status = page.getByRole('status');
@@ -68,6 +73,11 @@ test('encrypted backup, failed safety save, replacement and recovery', async ({ 
   expect(exported.length).toBeGreaterThan(500);
   expect(exported.includes('Private')).toBeFalsy();
   expect(exported.includes(pass)).toBeFalsy();
+  await page.goto('/more/expenses');
+  await page.locator('.entry').click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await button('Delete expense').click();
+  await expect(page.getByText('No matching expenses.')).toBeVisible();
   await page.goto('/stock');
   await button('Edit F21').click();
   await page.getByLabel('Product name').fill('Changed rose');
@@ -106,6 +116,8 @@ test('encrypted backup, failed safety save, replacement and recovery', async ({ 
     return copy;
   };
   const safety = await replace();
+  await page.goto('/more/expenses');
+  await expect(page.locator('.entry')).toContainText('10.00');
   await page.goto('/stock');
   await expect(page.getByAltText('Private rose F21')).toBeVisible();
   await expect(page.getByText('In stock · 4')).toBeVisible();

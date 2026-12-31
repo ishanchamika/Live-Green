@@ -1,0 +1,126 @@
+<ion-content
+  ><main>
+    <a routerLink="/more">← More</a>
+    @if(ready){ @if(draft;as e){
+    <h1>{{e.id?'Edit':'Add'}} expense</h1>
+    <form (ngSubmit)="save()">
+      <label
+        >Category<select name="category" [(ngModel)]="e.category">
+          @if(!ledger.categories.includes(e.category)){
+          <option>{{e.category}}</option>
+          } @for(c of ledger.categories;track c){
+          <option>{{c}}</option>
+          }
+        </select></label
+      >
+      <label>Amount (Rs.)<input name="amount" inputmode="decimal" placeholder="0.00" [(ngModel)]="amount" /></label>
+      <label
+        >Payment source<select name="payment" [(ngModel)]="e.source">
+          @for(s of sources;track s){
+          <option>{{s}}</option>
+          }
+        </select></label
+      >
+      <label>Expense date<input name="date" type="date" [max]="today" [(ngModel)]="e.day" /></label>
+      <label>Description (optional)<input name="note" maxlength="240" [(ngModel)]="e.note" /></label>
+      <button [disabled]="busy">Save expense</button>
+      <section>
+        <button type="button" class="quiet" (click)="draft=undefined;error=''" [disabled]="busy">Cancel</button>
+        @if(e.id){<button type="button" class="danger" (click)="remove(e)" [disabled]="busy">Delete expense</button>}
+      </section>
+    </form>
+    }@else{
+    <section>
+      <h1>Expenses</h1>
+      <button (click)="edit()">+ Add expense</button>
+    </section>
+    <label
+      >Period<select [ngModel]="period" (ngModelChange)="range($event)">
+        @for(p of ['Today','This week','This month','This year','Custom'];track p){
+        <option>{{p}}</option>
+        }
+      </select></label
+    >
+    @if(period==='Custom'){
+    <div class="grid">
+      <label>From<input type="date" [max]="today" [(ngModel)]="from" (change)="range('Custom')" /></label>
+      <label>To<input type="date" [max]="today" [(ngModel)]="to" (change)="range('Custom')" /></label>
+    </div>
+    } @if(from&&to&&from<=to&&to<=today){ @let s=totals;
+    <div class="total">Total expenses · All sources<strong>Rs. {{s.total/100|number:'1.2-2'}}</strong></div>
+    <h2>Cash summary</h2>
+    <app-cash [value]="s" [daily]="from===to" />
+    @if(from===to){
+    <details>
+      <summary>Set opening cash</summary>
+      <form (ngSubmit)="setOpening()">
+        <label
+          >Opening cash (Rs.) · {{from}}<input
+            name="opening"
+            inputmode="decimal"
+            [(ngModel)]="opening"
+            (ngModelChange)="savedOpening=false"
+        /></label>
+        <button [disabled]="busy">Save opening cash</button>
+        @if(savedOpening){<small role="status">Opening cash saved for {{from}}.</small>}
+      </form>
+    </details>
+    }@else{<small>Select one day to see opening and expected shop cash.</small>} @if(s.byCategory.length){
+    <details>
+      <summary>Expenses by category</summary>
+      @for(group of s.byCategory;track group[0]){
+      <article>{{group[0]}}<b>Rs. {{group[1]/100|number:'1.2-2'}}</b></article>
+      }
+    </details>
+    }
+    <h2>Expense history</h2>
+    <label>Search<input type="search" [(ngModel)]="search" placeholder="Category or description" /></label>
+    <div class="grid">
+      <label
+        >Category<select [(ngModel)]="filter">
+          <option value="">All categories</option>
+          @for(c of categories;track c){
+          <option>{{c}}</option>
+          }
+        </select></label
+      >
+      <label
+        >Paid from<select [(ngModel)]="source">
+          <option value="">All sources</option>
+          @for(p of sources;track p){
+          <option>{{p}}</option>
+          }
+        </select></label
+      >
+    </div>
+    @for(row of filtered;track row.id){
+    <button class="entry" (click)="edit(row)">
+      <span>{{row.category}}<small>{{row.day}} · {{row.source}}</small>{{row.note}}</span
+      ><b>Rs. {{row.cents/100|number:'1.2-2'}} ›</b>
+    </button>
+    }@empty{
+    <p>No matching expenses.</p>
+    } }@else{
+    <p>Choose a valid date range ending today or earlier.</p>
+    }
+    <details>
+      <summary>Manage expense categories</summary>
+      <form (ngSubmit)="category()">
+        <label
+          >Category to manage<select name="old" [(ngModel)]="rename" (ngModelChange)="categoryName=$event">
+            <option value="">New category</option>
+            @for(c of ledger.categories;track c){
+            <option>{{c}}</option>
+            }
+          </select></label
+        >
+        <label>Category name<input name="name" maxlength="50" [(ngModel)]="categoryName" /></label>
+        <button [disabled]="busy">{{rename?'Rename including past records':'Add category'}}</button>
+        @if(rename){<button class="danger" type="button" (click)="category(true)" [disabled]="busy">Deactivate</button>}
+      </form>
+    </details>
+    } } @if(error){
+    <p role="alert">{{error}}</p>
+    }
+  </main></ion-content
+>

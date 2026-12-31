@@ -1,11 +1,14 @@
 import { InjectionToken } from '@angular/core';
 
 import type { Snapshot } from '../../backup/domain/archive';
+import type { Ledger } from '../../expenses/ledger';
 import type { Sale } from '../../sell/domain/sale';
 import type { Catalog, Change } from '../domain/choices';
 import type { Item } from '../domain/item';
 
 export interface CatalogRepository {
+  ledger(): Promise<Ledger>;
+  saveLedger(next: Ledger, previous: Ledger): Promise<void>;
   sales(): Promise<Sale[]>;
   checkout(sale: Sale): Promise<Catalog>;
   snapshot(): Promise<Snapshot>;

@@ -24,5 +24,6 @@ export async function openDatabase(): Promise<SQLiteDBConnection> {
  bill TEXT PRIMARY KEY NOT NULL, created TEXT NOT NULL, day TEXT NOT NULL, payment TEXT NOT NULL CHECK(payment='cash'),
  customer TEXT, subtotal INTEGER NOT NULL, discountMethod TEXT NOT NULL, discountInput TEXT NOT NULL, discountCents INTEGER NOT NULL, total INTEGER NOT NULL, received INTEGER NOT NULL, changeCents INTEGER NOT NULL, lines TEXT NOT NULL
  );`);
+  await db.execute('CREATE TABLE IF NOT EXISTS expense_ledger(id INTEGER PRIMARY KEY, body TEXT NOT NULL);');
   return db;
 }

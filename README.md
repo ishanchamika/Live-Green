@@ -9,7 +9,7 @@ On a fresh checkout run npm ci first. Keep the same browser profile and port for
 2. Enter Clay pot, Pots and grow bags, 6 inch, PT001 and 450. Save and reload.
 3. Search for pt001. Try saving another size with that code to see the duplicate check.
 
-Each size is a separate sellable item. The catalog stores selling prices in hundredths of a rupee. Opening quantities are whole units. Edit replaces the count on hand and keeps the code fixed. Older items without a count show Quantity not set. These counts have no associated purchase costs or batch history. Purchase, Expenses and Reports are navigation previews.
+Each size is a separate sellable item. The catalog stores selling prices in hundredths of a rupee. Opening quantities are whole units. Edit replaces the count on hand and keeps the code fixed. Older items without a count show Quantity not set. These counts have no associated purchase costs or batch history. Purchase and Reports are navigation previews.
 
 ## How a save works
 
@@ -84,3 +84,15 @@ Install Live Green Test as an update. Do not uninstall it first. Open More → B
 Before resetting your phone, open the off-device copy via Restore → Choose .livegreen file → Check backup. Verify the date and counts. Cancel here to leave records unchanged. For a full recovery choose Save safety copy. It uses the same password as the incoming file. Only after the write is verified, type restore and select Replace all records. This overwrites current data and reloads the app. Close other tabs and finish open carts first.
 
 Format version 1 uses AES-256-GCM with a fresh salt and nonce, and PBKDF2-SHA256 with 600000 iterations. The limit is 64 MiB. Includes saved catalog, product pictures, category and size lists, and cash bills with their line items. There are no stored preferences in this version. Browser export requires a secure context and the File System Access save picker. The Android test apps use the system document picker. SQLite restore uses an explicit transaction and IndexedDB restores all three stores in one transaction.
+
+## Expenses and daily cash
+
+Open More → Expenses. Select Set opening cash to enter the money in the drawer before sales begin. Each local calendar day starts at zero unless you set an opening figure. There is no automatic carryover. To correct an earlier day, use Custom and set both dates to that day.
+
+Add paid expenses and choose Shop cash, Personal money or Bank account. Tap a history entry to edit or delete it. The period summary includes every category and source. Search and filters narrow the history only. This week starts on Monday.
+
+- Remaining sales cash = completed cash sales after discounts minus expenses paid from shop cash.
+- Expected shop cash = daily opening cash plus remaining sales cash. This assumes no other cash movements.
+- Total expenses includes all three payment sources. These cash figures do not measure profit.
+
+New encrypted backups use schema 4 and include expenses, category settings and opening cash. Older schema 3 backups remain readable. Replacing all records from an older backup clears the expense ledger. Keep the safety copy to recover the previous records.

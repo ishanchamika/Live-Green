@@ -28,7 +28,13 @@ export async function encryptSnapshot(
   { salt, key }: Awaited<ReturnType<typeof automationKey>>,
 ): Promise<Uint8Array<ArrayBuffer>> {
   validate(data);
-  const archive: Archive = { version: 1, schema: 3, appVersion: '0.0.1', created: new Date().toISOString(), data };
+  const archive: Archive = {
+    version: 1,
+    schema: data.ledger ? 4 : 3,
+    appVersion: '0.0.1',
+    created: new Date().toISOString(),
+    data,
+  };
   const plain = encoder.encode(JSON.stringify(archive));
   if (plain.length + 54 > limit) throw new BackupError('This backup exceeds the 64 MiB file limit.');
 
@@ -51,7 +57,11 @@ export async function unlock(bytes: Uint8Array<ArrayBuffer>, password: string): 
       bytes.subarray(38),
     );
     const archive: Archive = JSON.parse(new TextDecoder().decode(plain));
-    check(archive.version === 1 && archive.schema === 3 && Number.isFinite(Date.parse(archive.created)));
+    check(
+      archive.version === 1 &&
+        (archive.schema === 3 || (archive.schema === 4 && !!archive.data.ledger)) &&
+        Number.isFinite(Date.parse(archive.created)),
+    );
     validate(archive.data);
     return archive;
   } catch (e) {

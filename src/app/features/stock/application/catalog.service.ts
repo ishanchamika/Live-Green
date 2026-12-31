@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { DriveService } from '../../backup/application/drive.service';
+import { emptyLedger, type Ledger } from '../../expenses/ledger';
 import type { Sale } from '../../sell/domain/sale';
 import { type Catalog, type Change } from '../domain/choices';
 import { createItem, type Item, type ItemDraft } from '../domain/item';
@@ -16,6 +17,15 @@ export class CatalogService {
   readonly choices = computed(() => this.state().choices);
   private readonly history = signal<Sale[]>([]);
   readonly sales = this.history.asReadonly();
+  readonly ledger = signal(emptyLedger());
+  async saveLedger(next: Ledger): Promise<void> {
+    const previous = this.ledger();
+    await this.write(async () => {
+      await this.repository.saveLedger(next, previous);
+      this.ledger.set(next);
+      return this.state();
+    });
+  }
   async checkout(sale: Sale): Promise<void> {
     await this.write(() => this.repository.checkout(sale));
     this.history.update((history) => [sale, ...history]);
@@ -23,8 +33,9 @@ export class CatalogService {
   private loading?: Promise<void>;
   private queue = Promise.resolve();
   load(): Promise<void> {
-    return (this.loading ??= Promise.all([this.repository.list(), this.repository.sales()])
-      .then(([state, sales]) => {
+    return (this.loading ??= Promise.all([this.repository.list(), this.repository.sales(), this.repository.ledger()])
+      .then(([state, sales, ledger]) => {
+        this.ledger.set(ledger);
         this.state.set(state);
         this.history.set(sales);
       })

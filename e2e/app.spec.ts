@@ -296,7 +296,7 @@ test('cash checkout with discounts, history and stock', async ({ page }) => {
   await button('Complete sale').click();
   await expect(page.locator('.receipt section').filter({ hasText: 'Total paid' })).toContainText('85.00');
   await page.goto('/home');
-  await expect(page.getByText('Rs. 265.00', { exact: true })).toBeVisible();
+  await expect(page.locator('.metrics').getByText('Rs. 265.00', { exact: true })).toBeVisible();
   await page.goto('/stock');
   await expect(page.getByText('Out of stock · 0')).toBeVisible();
 });

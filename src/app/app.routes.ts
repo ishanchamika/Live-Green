@@ -28,6 +28,10 @@ export const routes: Routes = [
       { path: 'sell', loadComponent: () => import('./features/sell/sell.page').then((m) => m.SellPage) },
       { path: 'more/options', loadComponent: () => import('./features/stock/choices.page').then((m) => m.ChoicesPage) },
       { path: 'more/backup', loadComponent: () => import('./features/backup/backup.page').then((m) => m.BackupPage) },
+      {
+        path: 'more/expenses',
+        loadComponent: () => import('./features/expenses/expenses.page').then((m) => m.ExpensesPage),
+      },
       { path: 'more', component: MorePage },
       ...moreLinks.map((link) => ({ path: 'more/' + link.path, component: PlannedPage, data: link })),
       { path: 'purchase', redirectTo: 'more/purchase' },

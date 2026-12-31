@@ -1,9 +1,11 @@
+import { sources, type Ledger } from '../../expenses/ledger';
 import { calculate, type Sale } from '../../sell/domain/sale';
 import type { Catalog } from '../../stock/domain/choices';
 import type { Item } from '../../stock/domain/item';
 
 export interface Snapshot extends Catalog {
   sales: Sale[];
+  ledger?: Ledger;
 }
 export interface Archive {
   version: number;
@@ -35,6 +37,21 @@ export function normalize(item: Item): Item {
   };
 }
 export function validate(data: Snapshot): void {
+  if (data.ledger !== undefined) {
+    const { expenses, categories, openings } = data.ledger;
+    check(unique(categories) && categories.length > 0 && Array.isArray(expenses) && unique(expenses.map((e) => e.id)));
+    check(openings && typeof openings === 'object' && !Array.isArray(openings));
+    for (const [day, value] of Object.entries(openings)) check(validDay(day) && count(value));
+    for (const e of expenses)
+      check(
+        validDay(e.day) &&
+          count(e.cents) &&
+          e.cents > 0 &&
+          sources.includes(e.source) &&
+          text(e.category) &&
+          typeof e.note === 'string',
+      );
+  }
   const { items, choices, sales } = data;
   check(Array.isArray(items) && Array.isArray(sales) && unique(choices.category) && unique(choices.variant));
   check(unique(items.map((i) => i.code.toUpperCase())) && unique(sales.map((s) => s.bill)));

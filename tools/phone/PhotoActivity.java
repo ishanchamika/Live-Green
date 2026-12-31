@@ -9,7 +9,7 @@ import android.webkit.*;
 import android.widget.Toast;
 
 public class PhotoActivity extends Activity {
-    private static final int PICK = 310, CAPTURE = 311;
+    private static final int PICK = 310, CAPTURE = 311, RECOVERY = 312;
     private ValueCallback<Uri[]> pending;
     private Uri capture;
     private BackupWriter writer;
@@ -27,7 +27,9 @@ public class PhotoActivity extends Activity {
                     for(String type:params.getAcceptTypes()) if(type.startsWith("image/")) image=true;
                     if(!image) {
                         Intent file = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-                        startActivityForResult(file,PICK);
+                        boolean multiple = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+                        file.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
+                        startActivityForResult(file, multiple ? RECOVERY : PICK);
                     } else if (params.isCaptureEnabled()) {
                         capture = PhotoProvider.newCapture(PhotoActivity.this);
                         Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
@@ -57,10 +59,26 @@ public class PhotoActivity extends Activity {
             writer.selected(result==RESULT_OK && data!=null?data.getData():null);
             return;
         }
-        if (pending == null || (request != PICK && request != CAPTURE)) return;
+        if (pending == null || (request != PICK && request != CAPTURE && request != RECOVERY)) return;
         Uri selected = null;
         if (result == RESULT_OK) {
             if (request == CAPTURE) selected = capture;
+            else if (request == RECOVERY && data != null && data.getClipData() != null) {
+                ClipData clip = data.getClipData();
+                Uri[] files = new Uri[clip.getItemCount()];
+                for (int i = 0; i < files.length; i++) {
+                    Uri uri = clip.getItemAt(i).getUri();
+                    if (uri == null || !"content".equals(uri.getScheme())) {
+                        finishPhoto(null);
+                        return;
+                    }
+                    files[i] = uri;
+                }
+                ValueCallback<Uri[]> resultCallback = pending;
+                pending = null;
+                resultCallback.onReceiveValue(files);
+                return;
+            }
             else if (data != null && data.getData() != null && "content".equals(data.getData().getScheme()))
                 selected = data.getData();
         }

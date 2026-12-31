@@ -102,3 +102,14 @@ New encrypted backups use schema 4 and include expenses, category settings and o
 On Home, use View period for day, week, month, year or custom dates. Both endpoints are included. Tap the displayed day to open the date picker, or step through days with the arrows. Catalog counts always show current inventory. Tap sales, bills, discounts, units sold or total expenses for details. The Expenses link opens the selected period.
 
 Net profit = sales after discounts − units sold × each item's buying price saved on its bill − all recorded expenses, including personal and bank payments. Opening cash and change do not affect profit. Missing buying prices make the displayed figure an upper bound. Tap Units sold to find the affected products. Later price edits do not change old bills. Profit reflects recorded costs only.
+
+## First launch after reinstalling Live Green Test
+
+The Android app opens recovery automatically when local setup, Drive settings and shop records are absent. An update with existing records skips this screen. Choose **Start fresh** to work offline without importing. Manual recovery remains available in More → Backup and restore.
+
+1. Tap **Choose from Drive or phone**. In the Android file picker, open the menu, choose the correct Google Drive account and open **Live Green Backups**. If Drive is unavailable, download the backup to the phone and select it from Downloads.
+2. Pick a .livegreen file. Where supported, long-press to select several backups of the same shop with the same password.
+3. Enter the original backup password and tap **Restore shop**. The app verifies all selected files before writing anything. It uses the newest creation timestamp inside the encrypted files. If a file fails verification, retry with a known good file. An empty snapshot will not replace the shop.
+4. Check the restored counts and open your shop. Reconnect automatic uploads with your Apps Script URL, upload key and password in backup settings.
+
+Android removes the stored key and Drive settings on uninstall or data clearing. The upload script cannot read your Drive files back to the phone. Keep your backup password and connection details securely outside the app. The app can recover only data saved in a backup. Never clear your only copy to test recovery.

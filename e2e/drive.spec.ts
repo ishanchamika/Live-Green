@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('automatic Drive snapshot opens in manual restore', async ({ page }) => {
+test('Drive snapshots support manual restore and first-launch recovery after clearing data', async ({ page }) => {
   test.setTimeout(90000);
   await page.addInitScript(() => {
     let data = '';
@@ -25,6 +25,9 @@ test('automatic Drive snapshot opens in manual restore', async ({ page }) => {
       },
     });
   });
+  await page.goto('/');
+  await page.getByText('Start fresh').click();
+  await expect(page.getByText('Shop overview')).toBeVisible();
   await page.goto('/more/backup');
   await page.locator('summary').click();
   await page.getByLabel('Apps Script URL').fill('https://script.google.com/macros/s/test/exec');
@@ -57,6 +60,15 @@ test('automatic Drive snapshot opens in manual restore', async ({ page }) => {
   await expect(page.getByText('✓ Backup successful')).toBeVisible();
   const buffer = Buffer.from(await page.evaluate(() => localStorage.getItem('snapshot') ?? ''), 'base64');
   expect(buffer.subarray(0, 10).toString()).toBe('LIVEGREEN1');
+  await page.goto('/more/expenses');
+  await page.getByText('+ Add expense').click();
+  await page.getByLabel('Amount (Rs.)').fill('75.25');
+  await button('Save expense').click();
+  await expect(page.locator('.entry')).toContainText('75.25');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('drive-dirty'))).toBeNull();
+  const updated = Buffer.from(await page.evaluate(() => localStorage.getItem('snapshot') ?? ''), 'base64');
+  await page.goto('/more/backup');
+  await page.locator('summary').click();
   await button('Disconnect Drive').click();
   await button('Cancel').click();
   await button('Disconnect Drive').click();
@@ -70,4 +82,37 @@ test('automatic Drive snapshot opens in manual restore', async ({ page }) => {
   await page.getByLabel('Backup password', { exact: true }).fill(password);
   await page.getByText('Check backup', { exact: true }).click();
   await expect(page.locator('p[role=status]')).toContainText('Backup checked', { timeout: 20000 });
+
+  // A missing setup flag alone must never trigger recovery over existing records.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/home');
+  await expect(page.getByText('Shop overview')).toBeVisible();
+  await expect(page.locator('.net')).toContainText('75.25');
+  // Simulate Android clearing all app data, including stored credentials.
+  await page.evaluate(async () => {
+    localStorage.clear();
+    for (const name of ['live-green', 'livegreen-automation']) {
+      const request = indexedDB.deleteDatabase(name);
+      await new Promise<void>((resolve, reject) => {
+        request.onsuccess = () => resolve();
+        request.onerror = request.onblocked = () => reject(new Error('Could not clear test data'));
+      });
+    }
+  });
+  await page.reload();
+  await expect(page.getByText('Welcome to Live Green')).toBeVisible();
+  await page.locator('input[type=file]').setInputFiles([
+    { name: 'A.livegreen', mimeType: 'application/octet-stream', buffer: updated },
+    { name: 'Z.livegreen', mimeType: 'application/octet-stream', buffer },
+  ]);
+  await page.getByLabel('Original backup password').fill('incorrect-password');
+  await button('Restore shop').click();
+  await expect(page.getByRole('alert')).toContainText('Incorrect password');
+  await page.getByLabel('Original backup password').fill(password);
+  await button('Restore shop').click();
+  await expect(page.getByText('Shop restored')).toBeVisible({ timeout: 20000 });
+  await button('Open shop').click();
+  await expect(page.locator('.net')).toContainText('75.25');
+  await page.reload();
+  await expect(page.getByText('Shop overview')).toBeVisible();
 });

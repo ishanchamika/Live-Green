@@ -1,0 +1,62 @@
+<ion-content
+  ><main>
+    <header>Live Green Agri Solutions</header>
+    @if(restored();as backup){
+    <h1>Shop restored</h1>
+    <p>Backup from {{backup.created|date:'medium'}}</p>
+    <form>
+      <section>Products <b>{{backup.data.items.length}}</b></section>
+      <section>Bills <b>{{backup.data.sales.length}}</b></section>
+      <section>Expenses <b>{{backup.data.ledger?.expenses?.length??0}}</b></section>
+      @if(!backup.data.ledger){<small>This older backup has no expense or opening cash records.</small>}
+      <button type="button" (click)="proceed('/home')">Open shop</button>
+    </form>
+    <p>Reconnect Google Drive to resume automatic uploads.</p>
+    <button class="soft" (click)="proceed('/more/backup')">Go to backup settings</button>
+    }@else{
+    <h1>Welcome to Live Green</h1>
+    <h2>Restore your shop</h2>
+    <p>
+      Open the file picker, choose Google Drive from the menu and open <strong>Live Green Backups</strong>. You can also
+      use a file on this phone.
+    </p>
+    <form (ngSubmit)="restore()">
+      <input
+        hidden
+        #picker
+        type="file"
+        multiple
+        accept="application/octet-stream"
+        aria-label="Recovery files"
+        (change)="select(picker)"
+      />
+      <button type="button" [class.soft]="selected().length" [disabled]="busy()" (click)="picker.click()">
+        Choose from Drive or phone
+      </button>
+      @if(selected().length){
+      <strong>{{selected().length===1?selected()[0].name:selected().length+' backups selected'}}</strong>
+      <label
+        >Original backup password<input
+          name="password"
+          type="password"
+          autocomplete="off"
+          [(ngModel)]="password"
+          [disabled]="busy()"
+      /></label>
+      <button [disabled]="busy()||!password">{{busy()?'Restoring…':'Restore shop'}}</button>
+      }
+      <small
+        >Choose one .livegreen file or select several from the same shop with the same password. The newest selected
+        backup will be restored automatically.</small
+      >
+      @if(progress()){
+      <p role="status">{{progress()}}</p>
+      } @if(error()){
+      <p class="error" role="alert">{{error()}}</p>
+      }
+    </form>
+    <button class="secondary" [disabled]="busy()" (click)="proceed('/home')">Start fresh</button>
+    <small>You can still restore later from More → Backup and restore.</small>
+    }
+  </main></ion-content
+>

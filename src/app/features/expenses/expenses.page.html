@@ -5,11 +5,11 @@
     <h1>{{e.id?'Edit':'Add'}} expense</h1>
     <form (ngSubmit)="save()">
       <label
-        >Category<select name="category" [(ngModel)]="e.category">
+        >Category<select #expenseCategory [value]="e.category" (change)="e.category=expenseCategory.value">
           @if(!ledger.categories.includes(e.category)){
-          <option>{{e.category}}</option>
+          <option [value]="e.category">{{e.category}}</option>
           } @for(c of ledger.categories;track c){
-          <option>{{c}}</option>
+          <option [value]="c" [selected]="c===e.category">{{c}}</option>
           }
         </select></label
       >
@@ -17,7 +17,7 @@
       <label
         >Payment source<select name="payment" [(ngModel)]="e.source">
           @for(s of sources;track s){
-          <option>{{s}}</option>
+          <option [value]="s">{{s}}</option>
           }
         </select></label
       >
@@ -37,7 +37,7 @@
     <label
       >Period<select [ngModel]="period" (ngModelChange)="range($event)">
         @for(p of ['Today','This week','This month','This year','Custom'];track p){
-        <option>{{p}}</option>
+        <option [value]="p">{{p}}</option>
         }
       </select></label
     >
@@ -80,7 +80,7 @@
         >Category<select [(ngModel)]="filter">
           <option value="">All categories</option>
           @for(c of categories;track c){
-          <option>{{c}}</option>
+          <option [value]="c">{{c}}</option>
           }
         </select></label
       >
@@ -88,7 +88,7 @@
         >Paid from<select [(ngModel)]="source">
           <option value="">All sources</option>
           @for(p of sources;track p){
-          <option>{{p}}</option>
+          <option [value]="p">{{p}}</option>
           }
         </select></label
       >
@@ -110,7 +110,7 @@
           >Category to manage<select name="old" [(ngModel)]="rename" (ngModelChange)="categoryName=$event">
             <option value="">New category</option>
             @for(c of ledger.categories;track c){
-            <option>{{c}}</option>
+            <option [value]="c">{{c}}</option>
             }
           </select></label
         >

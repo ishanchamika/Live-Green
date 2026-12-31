@@ -37,6 +37,7 @@ test('backdated expenses use their own daily opening and category', async ({ pag
   await expect(page.getByLabel('Category name')).toHaveValue('');
   await page.getByText('+ Add expense').click();
   await page.getByRole('combobox', { name: 'Category', exact: true }).selectOption('Garden tools');
+  await expect(page.getByRole('combobox', { name: 'Category', exact: true })).toHaveValue('Garden tools');
   await page.getByLabel('Amount (Rs.)').fill('35.75');
   await page.getByLabel('Expense date').fill('2024-02-29');
   await page.getByText('Save expense').click();

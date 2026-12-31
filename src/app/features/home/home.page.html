@@ -2,7 +2,7 @@
   ><main>
     <header><ion-icon [icon]="icons.leaf" aria-hidden="true" /> Live Green Agri Solutions</header>
     <div class="hero">
-      <p>{{ today() | date:'EEEE, d MMMM y' }}</p>
+      <p>Today · {{ today() | date:'d MMMM y' }}</p>
       <h1>Shop overview</h1>
       @if(status()==='ready'){
       <a routerLink="/stock" class="summary"
@@ -21,22 +21,53 @@
       >
       <a class="secondary" routerLink="/stock"><ion-icon [icon]="icons.leaf" aria-hidden="true" />View stock</a>
     </div>
-    <h2>Today at a glance</h2>
-    <div class="metrics">
-      @if(status()==='ready'){
-      <div>Cash sales<strong>Rs. {{revenue()/100|number:'1.2-2'}}</strong></div>
-      <div>Bills<strong>{{todaysSales().length}}</strong></div>
-      <div>Discounts<strong>Rs. {{discounts()/100|number:'1.2-2'}}</strong></div>
-      <div>Units sold<strong>{{units()}}</strong></div>
-      }
-    </div>
     @if(status()==='ready'){
+    <app-period #dates [today]="day()" />
+    @if(overview();as stats){
+    <app-breakdown #detail [data]="stats" [range]="dates.range()" />
+    <div class="metrics">
+      <button (click)="detail.open('Cash sales')">
+        Cash sales<strong>Rs. {{stats.cash.revenue/100|number:'1.2-2'}}</strong>
+      </button>
+      <button (click)="detail.open('Bills')">Bills<strong>{{stats.bills.length}}</strong></button>
+      <button (click)="detail.open('Discounts')">
+        Discounts<strong>Rs. {{stats.discounts/100|number:'1.2-2'}}</strong>
+      </button>
+      <button (click)="detail.open('Units sold')">Units sold<strong>{{stats.units}}</strong></button>
+    </div>
+    <h2>Profit summary</h2>
+    <div class="panel profit">
+      <section>Sales after discounts<b>Rs. {{stats.cash.revenue/100|number:'1.2-2'}}</b></section>
+      <section>
+        {{stats.missing?'Known product costs':'Cost of goods sold'}}<b>Rs. {{stats.cost/100|number:'1.2-2'}}</b>
+      </section>
+      <button (click)="detail.open('Expenses')">
+        Total expenses →<b>Rs. {{stats.cash.total/100|number:'1.2-2'}}</b>
+      </button>
+      <section class="net" [class.loss]="stats.profitLimit<0">
+        {{stats.missing?'Net profit at most':'Net profit'}}<b
+          >{{stats.profitLimit<0?'− ':''}}Rs.
+          {{(stats.profitLimit<0?-stats.profitLimit:stats.profitLimit)/100|number:'1.2-2'}}</b
+        >
+      </section>
+      @if(stats.missing){<small
+        >Buying prices missing for {{stats.missing}} sold {{stats.missing===1?'unit':'units'}}. Actual profit may be
+        lower. Tap Units sold for details.</small
+      >}
+    </div>
     <section>
-      <h2>Today’s cash</h2>
-      <a routerLink="/more/expenses">Expenses →</a>
+      <h2>Cash summary</h2>
+      <a class="link" routerLink="/more/expenses" [queryParams]="dates.range()">Expenses →</a>
     </section>
-    <app-cash [value]="cash()" />
-    <h2>Catalog by category</h2>
+    <app-cash [value]="stats.cash" [daily]="dates.range().from===dates.range().to" />
+    <h2>Recent transactions</h2>
+    <div class="panel">
+      @for(sale of stats.bills.slice(0,3);track sale.bill){
+      <small>{{sale.day|date:'d MMM y'}} · {{sale.bill}} · Rs. {{sale.total/100|number:'1.2-2'}}</small>
+      }@empty{<small>No cash sales in this period.</small>}
+    </div>
+    }
+    <h2>Current catalog by category</h2>
     <div class="panel">
       @for(group of categories().slice(0,5);track group.name){
       <div class="row"><span>{{group.name}}</span><b>{{group.count}}</b></div>
@@ -48,10 +79,6 @@
     <div class="panel">
       <p><ion-icon [icon]="icons.receiptOutline" aria-hidden="true" />Stock alerts</p>
       <small>Alerts need purchase quantities and low-stock limits.</small>
-      <p><ion-icon [icon]="icons.timeOutline" aria-hidden="true" />Recent transactions</p>
-      @for(sale of catalog.sales().slice(0,3);track sale.bill){<small
-        >{{sale.bill}} · Rs. {{sale.total/100|number:'1.2-2'}}</small
-      >}@empty{<small>No cash sales recorded.</small>}
     </div>
   </main></ion-content
 >

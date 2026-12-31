@@ -96,3 +96,9 @@ Add paid expenses and choose Shop cash, Personal money or Bank account. Tap a hi
 - Total expenses includes all three payment sources. These cash figures do not measure profit.
 
 New encrypted backups use schema 4 and include expenses, category settings and opening cash. Older schema 3 backups remain readable. Replacing all records from an older backup clears the expense ledger. Keep the safety copy to recover the previous records.
+
+## Dashboard history and profit
+
+On Home, use View period for day, week, month, year or custom dates. Both endpoints are included. Tap the displayed day to open the date picker, or step through days with the arrows. Catalog counts always show current inventory. Tap sales, bills, discounts, units sold or total expenses for details. The Expenses link opens the selected period.
+
+Net profit = sales after discounts − units sold × each item's buying price saved on its bill − all recorded expenses, including personal and bank payments. Opening cash and change do not affect profit. Missing buying prices make the displayed figure an upper bound. Tap Units sold to find the affected products. Later price edits do not change old bills. Profit reflects recorded costs only.

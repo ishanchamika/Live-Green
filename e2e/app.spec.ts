@@ -259,6 +259,7 @@ test('cash checkout with discounts, history and stock', async ({ page }) => {
   await page.getByLabel('Product name').fill('Mint');
   await page.getByLabel('Category', { exact: true }).selectOption('Plants');
   await page.getByLabel('Item code').fill('M01');
+  await page.getByLabel('Buying price per unit').fill('60');
   await page.getByLabel('Selling price').fill('100');
   await page.getByLabel('Bought date').fill('2024-02-29');
   await page.getByLabel('Opening quantity').fill('3');
@@ -309,6 +310,20 @@ test('cash checkout with discounts, history and stock', async ({ page }) => {
   await expect(page.locator('.receipt section').filter({ hasText: 'Total paid' })).toContainText('85.00');
   await page.goto('/home');
   await expect(page.locator('.metrics').getByText('Rs. 265.00', { exact: true })).toBeVisible();
+  await expect(page.locator('.net')).toContainText('85.00');
+  await page.getByRole('button', { name: /Units sold/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Mint');
+  await expect(dialog.locator('article b')).toHaveText('3');
+  await button('Close').click();
+  await page.getByRole('button', { name: /Discounts/ }).click();
+  await expect(dialog.locator('details')).toHaveCount(2);
+  await button('Close').click();
+  await button('Previous day').click();
+  await expect(page.locator('.metrics')).toContainText('Rs. 0.00');
+  await button('Next day').click();
+  await expect(page.locator('.net')).toContainText('85.00');
+  await expect(button('Next day')).toBeDisabled();
   await page.goto('/stock');
   await expect(page.getByText('Out of stock · 0')).toBeVisible();
 });

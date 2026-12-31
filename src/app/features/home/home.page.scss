@@ -82,7 +82,7 @@ strong {
   background: #deecd8;
   color: #164932;
 }
-.metrics div,
+.metrics button,
 .panel {
   padding: 16px;
   background: white;
@@ -112,10 +112,7 @@ strong {
 }
 .panel p {
   font-weight: 600;
-  margin: 18px 0 0;
-}
-.panel p:first-child {
-  margin-top: 0;
+  margin: 0;
 }
 @media (min-width: 560px) {
   .metrics {
@@ -126,6 +123,37 @@ strong {
   font-size: clamp(16px, 4.5vw, 20px);
   overflow-wrap: anywhere;
 }
-.metrics div {
+.metrics button {
   min-width: 0;
+  color: inherit;
+  font-weight: 400;
+  text-align: left;
+}
+.profit {
+  display: grid;
+  gap: 12px;
+}
+.profit button,
+.link {
+  background: none;
+  padding: 0;
+  color: #176447;
+  font-size: 14px;
+}
+.profit button {
+  display: flex;
+  justify-content: space-between;
+}
+.net {
+  padding-top: 12px;
+  border-top: 1px dashed #c5d6cb;
+  font-weight: bold;
+  color: #176447;
+  flex-wrap: wrap;
+}
+.net b {
+  font-size: 20px;
+}
+.loss {
+  color: #a02920;
 }

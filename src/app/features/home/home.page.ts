@@ -1,33 +1,34 @@
 import { DecimalPipe, DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonContent, IonIcon } from '@ionic/angular';
-import { addOutline, arrowForwardOutline, leaf, receiptOutline, timeOutline } from 'ionicons/icons';
+import { addOutline, arrowForwardOutline, leaf, receiptOutline } from 'ionicons/icons';
 
 import { CashComponent } from '../expenses/cash.component';
-import { summary } from '../expenses/ledger';
 import { CatalogService } from '../stock/application/catalog.service';
 import { localToday } from '../stock/domain/item';
 
+import { BreakdownComponent } from './breakdown.component';
+import { PeriodComponent } from './period.component';
+import { report } from './report';
+
 @Component({
   selector: 'app-home',
-  imports: [CashComponent, IonContent, IonIcon, RouterLink, DecimalPipe, DatePipe],
+  imports: [PeriodComponent, BreakdownComponent, CashComponent, IonContent, IonIcon, RouterLink, DecimalPipe, DatePipe],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
 })
 export class HomePage {
   readonly catalog = inject(CatalogService);
   readonly today = signal(new Date());
-  readonly icons = { leaf, addOutline, arrowForwardOutline, receiptOutline, timeOutline };
-  readonly cash = computed(() =>
-    summary(this.catalog.ledger(), this.catalog.sales(), localToday(this.today()), localToday(this.today())),
-  );
-  readonly todaysSales = computed(() => this.catalog.sales().filter((s) => s.day === localToday(this.today())));
-  readonly revenue = computed(() => this.todaysSales().reduce((sum, s) => sum + s.total, 0));
-  readonly discounts = computed(() => this.todaysSales().reduce((sum, s) => sum + s.discountCents, 0));
-  readonly units = computed(() =>
-    this.todaysSales().reduce((sum, s) => sum + s.lines.reduce((n, l) => n + l.units, 0), 0),
-  );
+  readonly icons = { leaf, addOutline, arrowForwardOutline, receiptOutline };
+  readonly day = computed(() => localToday(this.today()));
+  private readonly picker = viewChild(PeriodComponent);
+  readonly overview = computed(() => {
+    const picker = this.picker();
+    if (!picker?.valid()) return null;
+    return report(this.catalog.sales(), this.catalog.ledger(), picker.range());
+  });
   readonly categories = computed(() => {
     const counts = new Map<string, number>();
     for (const item of this.catalog.items()) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);

@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 
 import { CatalogService } from '../stock/application/catalog.service';
@@ -83,6 +83,7 @@ import { type Expense, type Ledger, money, sources, summary } from './ledger';
 })
 export class ExpensesPage {
   private readonly change = inject(ChangeDetectorRef);
+  private readonly route = inject(ActivatedRoute);
   readonly catalog = inject(CatalogService);
   readonly sources = sources;
   today = localToday();
@@ -125,7 +126,22 @@ export class ExpensesPage {
     try {
       await this.catalog.load();
       this.ready = true;
-      this.range(this.period);
+      const params = this.route.snapshot.queryParamMap;
+      const from = params.get('from'),
+        to = params.get('to');
+      if (
+        from &&
+        to &&
+        /^\d{4}-\d{2}-\d{2}$/.test(from) &&
+        /^\d{4}-\d{2}-\d{2}$/.test(to) &&
+        from <= to &&
+        to <= this.today
+      ) {
+        this.from = from;
+        this.to = to;
+        this.search = this.filter = this.source = '';
+        this.range(from === this.today ? 'Today' : 'Custom');
+      } else this.range(this.period);
       this.change.markForCheck();
     } catch {
       this.error = 'Cannot load expenses. Reload the app.';

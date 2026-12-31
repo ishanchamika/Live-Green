@@ -52,3 +52,31 @@ test('backdated expenses use their own daily opening and category', async ({ pag
   await expect(page.getByText('No matching expenses.')).toBeVisible();
   await expect(page.locator('app-cash')).not.toContainText('64.25');
 });
+
+test('dashboard filters historical costs and shows daily cash only for one day', async ({ page }) => {
+  await page.goto('/more/expenses');
+  await page.getByText('+ Add expense').click();
+  await page.getByLabel('Amount (Rs.)').fill('125.50');
+  await page.getByLabel('Payment source').selectOption('Bank account');
+  await page.getByLabel('Expense date').fill('2024-02-29');
+  await page.getByText('Save expense').click();
+  await expect(page.locator('.entry')).toContainText('125.50');
+  await page.goto('/home');
+  await page.getByLabel('View period').selectOption('Custom range');
+  await page.getByLabel('From', { exact: true }).fill('2024-02-01');
+  await page.getByLabel('To', { exact: true }).fill('2024-02-29');
+  await expect(page.locator('.net')).toContainText('− Rs. 125.50');
+  await expect(page.locator('app-cash')).not.toContainText('Opening cash');
+  await page.getByRole('button', { name: /Total expenses/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('Bank account');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByLabel('From', { exact: true }).fill('2024-03-01');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByLabel('View period').selectOption('Today');
+  await expect(page.locator('app-cash')).toContainText('Opening cash');
+  await expect(page.locator('.net')).toContainText('Rs. 0.00');
+  await page.getByLabel('Choose day').fill('2024-02-29');
+  await expect(page.locator('.net')).toContainText('− Rs. 125.50');
+  await page.getByRole('link', { name: /Expenses/ }).click();
+  await expect(page.locator('.entry')).toContainText('125.50');
+});

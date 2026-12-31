@@ -4,15 +4,21 @@
     @if(ready){ @if(draft;as e){
     <h1>{{e.id?'Edit':'Add'}} expense</h1>
     <form (ngSubmit)="save()">
-      <label
-        >Category<select #expenseCategory [value]="e.category" (change)="e.category=expenseCategory.value">
-          @if(!ledger.categories.includes(e.category)){
-          <option [value]="e.category">{{e.category}}</option>
-          } @for(c of ledger.categories;track c){
-          <option [value]="c" [selected]="c===e.category">{{c}}</option>
+      <details #picker>
+        <summary>Category · {{e.category}}</summary>
+        <div class="grid">
+          @for(c of ledger.categories;track c){
+          <button
+            type="button"
+            [class.quiet]="e.category!==c"
+            [attr.aria-pressed]="e.category===c"
+            (click)="e.category=c;picker.open=false"
+          >
+            {{c}}
+          </button>
           }
-        </select></label
-      >
+        </div>
+      </details>
       <label>Amount (Rs.)<input name="amount" inputmode="decimal" placeholder="0.00" [(ngModel)]="amount" /></label>
       <label
         >Payment source<select name="payment" [(ngModel)]="e.source">

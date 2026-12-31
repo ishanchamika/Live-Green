@@ -3,14 +3,15 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular';
 
+import { PeriodComponent } from '../home/period.component';
 import { CatalogService } from '../stock/application/catalog.service';
-import type { Item } from '../stock/domain/item';
+import { localToday, type Item } from '../stock/domain/item';
 
 import { calculate, cashCents, makeSale, SaleError, type BasketLine, type Discount, type Sale } from './domain/sale';
 
 @Component({
   selector: 'app-sell',
-  imports: [FormsModule, IonContent, DatePipe, DecimalPipe],
+  imports: [PeriodComponent, FormsModule, IonContent, DatePipe, DecimalPipe],
   templateUrl: './sell.page.html',
   styleUrl: './sell.page.scss',
 })
@@ -72,6 +73,17 @@ export class SellPage {
   readonly loaded = signal(false);
   readonly screen = signal<'products' | 'cart' | 'history' | 'receipt'>('products');
   readonly receipt = signal<Sale | null>(null);
+  readonly today = signal(localToday());
+  readonly earliest = computed(() =>
+    this.catalog.sales().reduce((first, s) => (s.day < first ? s.day : first), this.today()),
+  );
+  private readonly dates = viewChild(PeriodComponent);
+  readonly bills = computed(() => {
+    const dates = this.dates();
+    if (!dates?.valid()) return [];
+    const { from, to } = dates.range();
+    return this.catalog.sales().filter((s) => s.day >= from && s.day <= to);
+  });
   private readonly content = viewChild(IonContent);
   constructor() {
     void this.catalog
@@ -81,6 +93,7 @@ export class SellPage {
   }
   show(screen: 'products' | 'cart' | 'history' | 'receipt'): void {
     this.message.set('');
+    if (screen === 'history') this.today.set(localToday());
     this.screen.set(screen);
     void this.content()?.scrollToTop();
   }

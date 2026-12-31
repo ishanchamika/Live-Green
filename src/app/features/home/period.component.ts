@@ -1,10 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonIcon } from '@ionic/angular';
 import { calendarOutline } from 'ionicons/icons';
 
 import { type Period, periodRange, periods, shiftDay } from './report';
+
+type Selection = Period | 'All dates' | 'Specific day';
 
 @Component({
   selector: 'app-period',
@@ -13,6 +15,10 @@ import { type Period, periodRange, periods, shiftDay } from './report';
     <section>
       <h2>View period</h2>
       <select aria-label="View period" [ngModel]="period()" (ngModelChange)="choose($event)">
+        @if (earliest()) {
+          <option value="All dates">All dates</option>
+          <option value="Specific day">Specific day</option>
+        }
         @for (p of periods; track p) {
           <option [value]="p">{{ p }}</option>
         }
@@ -122,17 +128,23 @@ export class PeriodComponent {
   readonly calendar = calendarOutline;
   readonly today = input.required<string>();
   readonly periods = periods;
-  readonly period = signal<Period>('Today');
+  readonly earliest = input<string>();
+  readonly period = linkedSignal<Selection>(() => (this.earliest() ? 'All dates' : 'Today'));
   readonly from = signal('');
   readonly to = signal('');
-  readonly range = computed(() => periodRange(this.period(), this.today(), { from: this.from(), to: this.to() }));
+  readonly range = computed(() => {
+    const p = this.period();
+    if (p === 'Specific day') return { from: this.from(), to: this.from() };
+    if (p === 'All dates') return { from: this.earliest() ?? this.today(), to: this.today() };
+    return periodRange(p, this.today(), { from: this.from(), to: this.to() });
+  });
   readonly valid = computed(() => {
     const { from, to } = this.range();
     return /^\d{4}-\d{2}-\d{2}$/.test(from) && from <= to && to <= this.today() && /^\d{4}-\d{2}-\d{2}$/.test(to);
   });
-  choose(p: Period): void {
+  choose(p: Selection): void {
     const { from, to } = this.range();
-    this.from.set(from);
+    this.from.set(p === 'Specific day' ? this.today() : from);
     this.to.set(to);
     this.period.set(p);
   }
@@ -140,6 +152,10 @@ export class PeriodComponent {
     if (!day || day > this.today()) return;
     this.from.set(day);
     this.to.set(day);
+    if (this.earliest() && (this.period() === 'Specific day' || day < shiftDay(this.today(), -1))) {
+      this.period.set('Specific day');
+      return;
+    }
     this.period.set(day === this.today() ? 'Today' : day === shiftDay(this.today(), -1) ? 'Yesterday' : 'Custom range');
   }
   step(n: number): void {

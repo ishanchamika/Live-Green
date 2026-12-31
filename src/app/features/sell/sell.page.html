@@ -1,7 +1,14 @@
+@if(screen()!=='products'){
+<app-page-bar
+  [heading]="screen()==='history'?'Past bills':screen()==='cart'?'Cart':'Cash receipt'"
+  [busy]="saving()"
+  (back)="back()"
+/>
+}
 <ion-content
   ><main>
-    <header>Live Green Agri Solutions</header>
     @if(screen()==='products'){
+    <header>Live Green Agri Solutions</header>
     <section>
       <h1>Sell</h1>
       <button class="soft" (click)="show('history')">Past bills</button>
@@ -41,10 +48,7 @@
     @if(count()){<button class="cart" (click)="show('cart')">
       <span>View cart · {{count()}}</span><span>Rs. {{subtotal()/100|number:'1.2-2'}}</span></button
     >} } @if(screen()==='cart'){
-    <section>
-      <h1>Cart</h1>
-      <button [disabled]="saving()" class="soft" (click)="show('products')">Add more</button>
-    </section>
+
     <fieldset [disabled]="saving()">
       @for(line of basket();track line.item.code){
       <div class="panel">
@@ -176,11 +180,6 @@
         ><button (click)="clearDialog.close();clear()">Clear cart</button>
       </section>
     </dialog>
-    } @if(screen()==='history'){
-    <section>
-      <h1>Past bills</h1>
-      <button class="soft" (click)="show('products')">Back to Sell</button>
-    </section>
     }
     <div [hidden]="screen()!=='history'">
       <app-period #dates [today]="today()" [earliest]="earliest()" />
@@ -194,7 +193,7 @@
     }@empty{
     <p>{{catalog.sales().length?'No bills in this period.':'No sales recorded yet.'}}</p>
     }} @if(screen()==='receipt'){ @if(receipt();as s){
-    <h1>Cash receipt</h1>
+
     <div class="panel receipt breakdown">
       <strong>{{s.bill}}</strong><small>{{s.created|date:'medium'}}</small> @if(s.customer){
       <p>{{s.customer}}</p>
@@ -219,8 +218,8 @@
       <small>Thank you for shopping with us!</small>
     </div>
     <section>
-      <button class="soft" (click)="show('history')">Past bills</button
-      ><button (click)="show('products')">{{count()?'Back to Sell':'New sale'}}</button>
+      @if(!fromHistory()){<button class="soft" (click)="show('history')">Past bills</button>}
+      <button (click)="show('products')">{{count()?'Continue selling':'New sale'}}</button>
     </section>
     }}
   </main></ion-content

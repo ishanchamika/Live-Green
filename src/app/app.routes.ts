@@ -8,6 +8,7 @@ import { CatalogService } from './features/stock/application/catalog.service';
 import { BrowserCatalog } from './features/stock/data/browser-catalog';
 import { SqliteCatalog } from './features/stock/data/sqlite-catalog';
 import { MorePage, moreLinks } from './shell/more.page';
+import { protectChanges } from './shell/page-bar.component';
 import { PlannedPage } from './shell/planned.page';
 import { TabsPage } from './shell/tabs.page';
 
@@ -35,18 +36,25 @@ export const routes: Routes = [
         canActivate: [firstLaunch],
         children: [
           { path: 'home', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-          { path: 'stock', loadComponent: () => import('./features/stock/stock.page').then((m) => m.StockPage) },
+          {
+            path: 'stock',
+            canDeactivate: [protectChanges],
+            loadComponent: () => import('./features/stock/stock.page').then((m) => m.StockPage),
+          },
           { path: 'sell', loadComponent: () => import('./features/sell/sell.page').then((m) => m.SellPage) },
           {
             path: 'more/options',
+            canDeactivate: [protectChanges],
             loadComponent: () => import('./features/stock/choices.page').then((m) => m.ChoicesPage),
           },
           {
             path: 'more/backup',
+            canDeactivate: [protectChanges],
             loadComponent: () => import('./features/backup/backup.page').then((m) => m.BackupPage),
           },
           {
             path: 'more/expenses',
+            canDeactivate: [protectChanges],
             loadComponent: () => import('./features/expenses/expenses.page').then((m) => m.ExpensesPage),
           },
           { path: 'more', component: MorePage },

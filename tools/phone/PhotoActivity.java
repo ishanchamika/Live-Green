@@ -13,8 +13,27 @@ public class PhotoActivity extends Activity {
     private ValueCallback<Uri[]> pending;
     private Uri capture;
     private BackupWriter writer;
+    private WebView shop;
+    private boolean backPending;
+
+    @Override public void onBackPressed() {
+        if (backPending) return;
+        if (shop == null) { super.onBackPressed(); return; }
+        backPending = true;
+        shop.evaluateJavascript("window.dispatchEvent(new Event('livegreenback',{cancelable:true}))", result -> {
+            backPending = false;
+            if (isFinishing() || isDestroyed() || "false".equals(result)) return;
+            if (shop.canGoBack()) shop.goBack();
+            else finish();
+        });
+    }
 
     protected void enablePhotos(WebView view, String origin) {
+        shop = view;
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+        }
         writer=new BackupWriter(this,view,origin);
         view.addJavascriptInterface(writer,"LiveGreenBackup");
         view.setWebChromeClient(new WebChromeClient() {

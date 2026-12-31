@@ -1,7 +1,6 @@
+<app-page-bar heading="Product options" [destination]="destination" [busy]="busy()" />
 <ion-content
   ><main>
-    <a routerLink="/stock">← Stock</a>
-    <h1>Product options</h1>
     <nav>
       <button [disabled]="busy()" [attr.aria-pressed]="field==='category'" (click)="reset('category')">
         Categories</button

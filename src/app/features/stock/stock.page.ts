@@ -5,6 +5,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { IonContent } from '@ionic/angular';
 
+import { discardChanges, PageBarComponent } from '../../shell/page-bar.component';
+
 import { DuplicateCode, StaleItem } from './application/catalog.repository';
 import { CatalogService } from './application/catalog.service';
 import { productPhoto } from './application/product-photo';
@@ -15,7 +17,7 @@ function blankItem(): ItemDraft {
 }
 @Component({
   selector: 'app-stock',
-  imports: [FormsModule, DatePipe, DecimalPipe, IonContent, RouterLink],
+  imports: [PageBarComponent, FormsModule, DatePipe, DecimalPipe, IonContent, RouterLink],
   templateUrl: './stock.page.html',
   styleUrl: './stock.page.scss',
 })
@@ -61,6 +63,16 @@ export class StockPage {
   }
   original: Item | null = null;
   draft = blankItem();
+  private baseline = JSON.stringify(blankItem());
+  canLeave(destination: string): boolean {
+    if (!this.editing() || destination.startsWith('/more/options')) return true;
+    return this.cancelEdit();
+  }
+  cancelEdit(): boolean {
+    if (this.busy() || !discardChanges(JSON.stringify(this.draft) !== this.baseline)) return false;
+    this.toggle();
+    return true;
+  }
   edit(item: Item): void {
     this.original = item;
     this.draft = {
@@ -74,6 +86,7 @@ export class StockPage {
       price: (item.priceCents / 100).toFixed(2),
       quantity: item.quantity?.toString() ?? '',
     };
+    this.baseline = JSON.stringify(this.draft);
     this.editing.set(true);
     this.message.set('');
     void this.content()?.scrollToTop();
@@ -84,6 +97,7 @@ export class StockPage {
     if (this.route.snapshot.queryParamMap.get('action') === 'add') {
       this.original = null;
       this.draft = blankItem();
+      this.baseline = JSON.stringify(this.draft);
       this.editing.set(true);
       this.message.set('');
       void this.router.navigate(['/stock'], { replaceUrl: true });
@@ -122,6 +136,7 @@ export class StockPage {
     this.editing.update((open) => !open);
     this.message.set('');
     this.draft = blankItem();
+    this.baseline = JSON.stringify(this.draft);
   }
   priceChange: { draft: ItemDraft; original: Item; amount: number | null } | null = null;
   updateText = '';

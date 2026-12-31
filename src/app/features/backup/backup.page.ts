@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal, ViewChild, type ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 
+import { discardChanges, PageBarComponent } from '../../shell/page-bar.component';
 import { CATALOG } from '../stock/application/catalog.repository';
 import { CatalogService } from '../stock/application/catalog.service';
 
@@ -14,7 +14,7 @@ import { type Archive, BackupError, type Snapshot } from './domain/archive';
 
 @Component({
   selector: 'app-backup',
-  imports: [DatePipe, FormsModule, RouterLink, IonContent],
+  imports: [PageBarComponent, DatePipe, FormsModule, IonContent],
   templateUrl: './backup.page.html',
   styleUrl: './backup.page.scss',
 })
@@ -46,6 +46,7 @@ export class BackupPage {
       this.drive.changed(true);
     } else {
       await this.drive.disconnect();
+      this.endpoint = '';
       this.notice.set('Drive disconnected. Automatic backups are off. Your existing Drive files are safe.');
     }
   }
@@ -82,6 +83,24 @@ export class BackupPage {
     this.password = this.repeat = this.confirm = '';
     this.preview.set(null);
     this.safetyReady.set(false);
+  }
+  canLeave(): boolean {
+    return (
+      !this.busy() &&
+      discardChanges(
+        !!(
+          this.staged() ||
+          this.selected() ||
+          this.preview() ||
+          this.password ||
+          this.repeat ||
+          this.secret ||
+          this.again ||
+          this.token ||
+          (!this.drive.enabled() && this.endpoint)
+        ),
+      )
+    );
   }
   ionViewWillLeave(): void {
     window.clearInterval(this.timer);

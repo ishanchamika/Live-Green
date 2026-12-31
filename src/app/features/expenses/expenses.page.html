@@ -1,8 +1,15 @@
+<app-page-bar
+  [heading]="draft?(draft.id?'Edit expense':'Add expense'):'Expenses'"
+  [busy]="busy"
+  [destination]="draft?undefined:destination"
+  (back)="cancelEdit()"
+>
+  @if(ready&&!draft){<button [disabled]="busy" (click)="edit()">+ Add expense</button>}
+</app-page-bar>
 <ion-content
   ><main>
-    <a routerLink="/more">← More</a>
     @if(ready){ @if(draft;as e){
-    <h1>{{e.id?'Edit':'Add'}} expense</h1>
+
     <form (ngSubmit)="save()">
       <details #picker>
         <summary>Category · {{e.category}}</summary>
@@ -30,16 +37,10 @@
       <label>Expense date<input name="date" type="date" [max]="today" [(ngModel)]="e.day" /></label>
       <label>Description (optional)<input name="note" maxlength="240" [(ngModel)]="e.note" /></label>
       <button [disabled]="busy">Save expense</button>
-      <section>
-        <button type="button" class="quiet" (click)="draft=undefined;error=''" [disabled]="busy">Cancel</button>
-        @if(e.id){<button type="button" class="danger" (click)="remove(e)" [disabled]="busy">Delete expense</button>}
-      </section>
+      @if(e.id){<button type="button" class="danger" (click)="remove(e)" [disabled]="busy">Delete expense</button>}
     </form>
     }@else{
-    <section>
-      <h1>Expenses</h1>
-      <button (click)="edit()">+ Add expense</button>
-    </section>
+
     <label
       >Period<select [ngModel]="period" (ngModelChange)="range($event)">
         @for(p of ['Today','This week','This month','This year','Custom'];track p){

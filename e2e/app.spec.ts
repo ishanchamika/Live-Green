@@ -112,7 +112,12 @@ test('stock quantities, edit and cancel', async ({ page }) => {
   await edit.click();
   await expect(page.getByLabel('Item code')).toHaveJSProperty('readOnly', true);
   await page.getByLabel('Quantity on hand').fill('5');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await back.click();
+  await expect(page.getByLabel('Quantity on hand')).toHaveValue('5');
+  page.once('dialog', (dialog) => dialog.accept());
+  await back.click();
   await expect(page.getByText('In stock · 12')).toBeVisible();
   await edit.click();
   await page.getByLabel('Product name').fill('Rose');
@@ -278,6 +283,10 @@ test('cash checkout with discounts, history and stock', async ({ page }) => {
   await page.getByLabel('Cash received').fill('179');
   await expect(button('Complete sale')).toBeDisabled();
   await page.getByLabel('Cash received').fill('200');
+  await button('Back').click();
+  await page.getByText('View cart').click();
+  await expect(page.getByLabel('Cash received')).toHaveValue('200');
+  await expect(page.getByLabel('Customer details')).toHaveValue('Test buyer');
   await button('Complete sale').click();
   const review = page.getByRole('dialog', { name: 'Complete this sale?' });
   await expect(review).toBeVisible();
@@ -288,6 +297,10 @@ test('cash checkout with discounts, history and stock', async ({ page }) => {
   await expect(review).toBeHidden();
   await expect(page.getByLabel('Cash received')).toHaveValue('200');
   await expect(page.getByLabel('Quantity M01')).toHaveValue('2');
+  await button('Complete sale').click();
+  await expect(review).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('livegreenback', { cancelable: true })));
+  await expect(review).toBeHidden();
   await button('Complete sale').click();
   await button('Confirm sale').click();
   await expect(page.getByRole('heading', { name: 'Cash receipt' })).toBeVisible();
@@ -308,7 +321,7 @@ test('cash checkout with discounts, history and stock', async ({ page }) => {
   await page.getByLabel('From', { exact: true }).fill('2024-02-29');
   await page.locator('.bill').click();
   await expect(page.getByText('Discount (10%)')).toBeVisible();
-  await button('Past bills').click();
+  await button('Back').click();
   await expect(period).toHaveValue('Custom range');
   await expect(page.getByLabel('From', { exact: true })).toHaveValue('2024-02-29');
   await period.selectOption('All dates');

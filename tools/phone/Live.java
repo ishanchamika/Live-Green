@@ -26,9 +26,4 @@ public class MainActivity extends com.livegreen.photos.PhotoActivity {
         enablePhotos(view, ORIGIN);
         view.loadUrl(ORIGIN);
     }
-
-    @Override public void onBackPressed() {
-        if (view.canGoBack()) view.goBack();
-        else super.onBackPressed();
-    }
 }

@@ -1,13 +1,13 @@
+@if(editing()){<app-page-bar [heading]="original?'Edit item':'Add item'" [busy]="busy()" (back)="cancelEdit()" />}
 <ion-content
   ><main>
+    @if(!editing()){
     <header>Live Green Agri Solutions</header>
     <section>
-      <h1>{{original?'Edit item':'Stock'}}</h1>
-      <button type="button" [disabled]="busy() || failed()" (click)="toggle()">
-        {{editing()?'Cancel':'+ Add item'}}
-      </button>
+      <h1>Stock</h1>
+      <button type="button" [disabled]="busy() || failed()" (click)="toggle()">+ Add item</button>
     </section>
-    @if(editing()){
+    } @if(editing()){
     <form (ngSubmit)="requestSave(priceDialog)">
       <div class="photo-editor">
         <span>Product photo <small>(optional)</small></span>
@@ -54,7 +54,7 @@
           }
         </select></label
       >
-      <a routerLink="/more/options">Manage categories, sizes &amp; types</a>
+      <a routerLink="/more/options" [queryParams]="{origin:'stock'}">Manage categories, sizes &amp; types</a>
       <label
         >Item code<input [readOnly]="!!original" name="code" [(ngModel)]="draft.code" placeholder="PT001" required
       /></label>

@@ -3,6 +3,7 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular';
 
+import { PageBarComponent } from '../../shell/page-bar.component';
 import { PeriodComponent } from '../home/period.component';
 import { CatalogService } from '../stock/application/catalog.service';
 import { localToday, type Item } from '../stock/domain/item';
@@ -11,7 +12,7 @@ import { calculate, cashCents, makeSale, SaleError, type BasketLine, type Discou
 
 @Component({
   selector: 'app-sell',
-  imports: [PeriodComponent, FormsModule, IonContent, DatePipe, DecimalPipe],
+  imports: [PageBarComponent, PeriodComponent, FormsModule, IonContent, DatePipe, DecimalPipe],
   templateUrl: './sell.page.html',
   styleUrl: './sell.page.scss',
 })
@@ -140,7 +141,12 @@ export class SellPage {
   exact(): void {
     this.cash.set((this.totals().total / 100).toFixed(2));
   }
+  readonly fromHistory = signal(false);
+  back(): void {
+    if (!this.saving()) this.show(this.screen() === 'receipt' && this.fromHistory() ? 'history' : 'products');
+  }
   openBill(sale: Sale): void {
+    this.fromHistory.set(this.screen() === 'history');
     this.receipt.set(sale);
     this.show('receipt');
   }

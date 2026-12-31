@@ -88,3 +88,7 @@ ion-tab-button {
 ion-tab-bar {
   --background: white;
 }
+
+app-page-bar + ion-content main {
+  padding-top: 16px;
+}

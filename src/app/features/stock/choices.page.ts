@@ -1,7 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { IonContent } from '@ionic/angular';
+
+import { discardChanges, PageBarComponent } from '../../shell/page-bar.component';
 
 import { CatalogService } from './application/catalog.service';
 import type { Field } from './domain/choices';
@@ -9,7 +11,7 @@ import { InvalidItem } from './domain/item';
 
 @Component({
   selector: 'app-choices',
-  imports: [FormsModule, RouterLink, IonContent],
+  imports: [PageBarComponent, FormsModule, IonContent],
   templateUrl: './choices.page.html',
   styles: [
     `
@@ -79,13 +81,19 @@ import { InvalidItem } from './domain/item';
         flex: 1;
         min-width: 0;
       }
-      a {
-        color: #176447;
-      }
     `,
   ],
 })
 export class ChoicesPage {
+  private readonly route = inject(ActivatedRoute);
+  get destination(): string {
+    return this.route.snapshot.queryParamMap.get('origin') === 'stock' ? '/stock' : '/more';
+  }
+  canLeave(): boolean {
+    if (this.busy() || !discardChanges(this.name !== this.previous)) return false;
+    this.reset();
+    return true;
+  }
   readonly catalog = inject(CatalogService);
   readonly busy = signal(true);
   readonly error = signal('');

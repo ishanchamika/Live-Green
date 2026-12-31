@@ -1,9 +1,10 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 
+import { discardChanges, PageBarComponent } from '../../shell/page-bar.component';
 import { CatalogService } from '../stock/application/catalog.service';
 import { localToday } from '../stock/domain/item';
 
@@ -12,14 +13,9 @@ import { type Expense, type Ledger, money, sources, summary } from './ledger';
 
 @Component({
   selector: 'app-expenses',
-  imports: [DecimalPipe, FormsModule, RouterLink, IonContent, CashComponent],
+  imports: [PageBarComponent, DecimalPipe, FormsModule, IonContent, CashComponent],
   templateUrl: './expenses.page.html',
   styles: `
-    a {
-      color: #176447;
-      text-decoration: none;
-      font-weight: 600;
-    }
     .quiet {
       background: #e1ecdf;
       color: #164932;
@@ -159,9 +155,30 @@ export class ExpensesPage {
       this.from = localToday(date);
       this.to = this.today;
     }
-    this.opening = ((this.ledger.openings[this.from] ?? 0) / 100).toFixed(2);
+    this.initialOpening = this.opening = ((this.ledger.openings[this.from] ?? 0) / 100).toFixed(2);
     this.error = '';
   }
+  private baseline = '';
+  get destination(): string {
+    return this.route.snapshot.queryParamMap.has('from') ? '/home' : '/more';
+  }
+  private get dirty(): boolean {
+    return !!this.draft && this.baseline !== JSON.stringify([this.draft, this.amount]);
+  }
+  cancelEdit(): void {
+    if (!this.busy && discardChanges(this.dirty)) {
+      this.draft = undefined;
+      this.error = '';
+    }
+  }
+  canLeave(): boolean {
+    const openingChanged = this.ready && this.from === this.to && this.opening !== this.initialOpening;
+    if (this.busy || !discardChanges(this.dirty || openingChanged || this.categoryName !== this.rename)) return false;
+    this.draft = undefined;
+    this.rename = this.categoryName = '';
+    return true;
+  }
+  private initialOpening = '';
   edit(e?: Expense): void {
     this.error = '';
     this.draft = e
@@ -175,6 +192,7 @@ export class ExpensesPage {
           cents: 0,
         };
     this.amount = e ? (e.cents / 100).toFixed(2) : '';
+    this.baseline = JSON.stringify([this.draft, this.amount]);
   }
   private async persist(next: Ledger) {
     if (this.busy) return false;
@@ -241,12 +259,14 @@ export class ExpensesPage {
       this.draft = undefined;
   }
   async setOpening(): Promise<void> {
+    const input = this.opening;
     const amount = this.parse(this.opening);
     if (amount !== undefined)
       this.savedOpening = await this.persist({
         ...this.ledger,
         openings: { ...this.ledger.openings, [this.from]: amount },
       });
+    if (this.savedOpening) this.initialOpening = input;
   }
   async category(disable = false): Promise<void> {
     const name = this.categoryName.trim();

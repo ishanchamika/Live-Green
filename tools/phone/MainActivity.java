@@ -40,5 +40,4 @@ public class MainActivity extends com.livegreen.photos.PhotoActivity {
   view.addJavascriptInterface(new DriveJob.Bridge(this),"LiveGreenDrive");
         view.loadUrl(ORIGIN);
  }
- @Override public void onBackPressed(){if(view.canGoBack())view.goBack();else super.onBackPressed();}
 }
